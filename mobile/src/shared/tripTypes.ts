@@ -20,6 +20,8 @@ export interface Expense { id: string; label: string; amount: number; paidBy: st
 export interface Proposal { id: string; title: string; detail?: string; kind: "activity" | "place" | "date" | "other"; deadline?: string; sealed: boolean; revealed?: boolean; createdBy: string; at: string; localVote?: "yes" | "no" | "abstain" }
 export interface CheckIn { id: string; at: string; message: string }
 
+export interface ChatMsg { id: string; by: string; text: string; at: string; added?: number }
+
 export interface TripBrief {
   summary: string;
   budget: { label: string; amount: number }[]; // per person, in the trip currency
@@ -50,6 +52,8 @@ export interface TripDoc {
   safety: { contactName?: string; contactPhone?: string; checkIns: CheckIn[] };
   /** Aviora's write-up when the trip was built from a description. */
   brief?: TripBrief;
+  /** The crew's group chat, with Aviora. `by` is a member id, or "aviora". */
+  chat?: ChatMsg[];
   createdAt: string;
   updatedAt: string;
 }

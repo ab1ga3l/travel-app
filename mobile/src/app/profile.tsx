@@ -1,22 +1,39 @@
+// Profile: your picture (photo or animated emoji), name and stats, then tidy sections you can edit in place.
+import * as ImagePicker from "expo-image-picker";
 import { router } from "expo-router";
-import { Alert, Platform, Switch, View } from "react-native";
-import { Between, Body, Button, Card, Chip, H1, H3, Hi, Muted, Row, Screen, Strong, Tile } from "@/components/ui";
-import { useApp } from "@/lib/store";
+import { type ReactNode, useState } from "react";
+import { Alert, Modal, Platform, Pressable, Switch, Text, TextInput, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { ActionRow } from "@/components/ActionRow";
+import { AVATAR_EMOJI, Avatar } from "@/components/Avatar";
+import { CountryPicker } from "@/components/CountryPicker";
 import { CurrencyPicker } from "@/components/CurrencyPicker";
-import { currencyOf } from "@/shared/geo";
+import { Button, Chip, Muted, Row, Screen, tap } from "@/components/ui";
+import { useApp } from "@/lib/store";
 import { cloudEnabled } from "@/lib/supabase";
+import { travelStreak } from "@/shared/badges";
+import { currencyOf } from "@/shared/geo";
 import { APP, ASSISTANT_STYLES, VIBE_PICKS, fromPicks, picksFrom } from "@/shared/site";
 import { flag, nameOf } from "@/shared/world";
-import { useTheme } from "@/theme";
+import { FONT, R, useTheme } from "@/theme";
 
 export default function Profile() {
   const t = useTheme();
+  const insets = useSafeAreaInsets();
   const { profile, places, tripDocs, session, saveProfile, signOut, resetDevice, exitGuest } = useApp();
+  const [sheet, setSheet] = useState(false);
+  const [name, setName] = useState(profile?.name ?? "");
   if (!profile) return null;
   const picks = profile.picks ?? picksFrom(profile.vibes, profile.interests);
+  const been = new Set(places.filter((p) => p.status === "been").map((p) => p.country)).size;
+  const streak = travelStreak(places);
   const toggle = (id: string) => {
     const next = picks.includes(id) ? picks.filter((x) => x !== id) : [...picks, id];
     if (next.length) saveProfile({ ...profile, picks: next, ...fromPicks(next) });
+  };
+  const pickPhoto = async () => {
+    const res = await ImagePicker.launchImageLibraryAsync({ mediaTypes: "images", allowsEditing: true, aspect: [1, 1], quality: 0.5 });
+    if (!res.canceled && res.assets[0]) { saveProfile({ ...profile, avatar: res.assets[0].uri }); setSheet(false); }
   };
   const reset = () => {
     if (Platform.OS === "web") { resetDevice(); return; }
@@ -25,40 +42,105 @@ export default function Profile() {
 
   return (
     <Screen header padBottom={60}>
-      <H1>Hey, <Hi>{profile.name.split(" ")[0] || "traveller"}</Hi></H1>
-      <Card style={{ gap: 10 }}>
-        <Between><H3>About you</H3><Button label="Edit" kind="soft" small onPress={() => { saveProfile({ ...profile, onboarded: false }); }} /></Between>
-        {[["Passport", `${flag(profile.passport)} ${nameOf(profile.passport)}`], ...(profile.home && profile.home !== profile.passport ? [["Lives in", `${flag(profile.home)} ${nameOf(profile.home)}`]] : []), ["Style", `${profile.budget} · ${profile.company} · ${profile.pace}`], ["Trips · map", `${tripDocs.length} trips · ${places.filter((p) => p.status === "been").length} countries`]].map(([k, v]) => (
-          <Between key={k}><Muted>{k}</Muted><Strong>{v}</Strong></Between>
+      {/* Header */}
+      <View style={{ alignItems: "center", gap: 10 }}>
+        <Pressable onPress={() => { tap(); setSheet(true); }} accessibilityLabel="Change profile picture">
+          <Avatar profile={profile} size={104} />
+          <View style={{ position: "absolute", right: 0, bottom: 2, backgroundColor: t.brand, borderRadius: 14, paddingHorizontal: 8, paddingVertical: 3, borderWidth: 2, borderColor: t.bg }}>
+            <Text style={{ ...FONT.bodySemi, fontSize: 11, color: t.onBrand }}>Edit</Text>
+          </View>
+        </Pressable>
+        <Text style={{ ...FONT.bodyBold, fontSize: 24, color: t.ink }}>{profile.name || "Traveller"}</Text>
+        <Muted>{flag(profile.passport)} {nameOf(profile.passport)} passport{profile.home && profile.home !== profile.passport ? ` · lives in ${nameOf(profile.home)}` : ""}</Muted>
+      </View>
+      <View style={{ flexDirection: "row", backgroundColor: t.surface, borderRadius: 18, borderWidth: 1, borderColor: t.line, paddingVertical: 14 }}>
+        {[[been, "countries"], [tripDocs.length, tripDocs.length === 1 ? "trip" : "trips"], [streak ? `🔥 ${streak}` : "0", "year streak"]].map(([n, l], i) => (
+          <Pressable key={String(l)} onPress={() => router.push(i === 1 ? "/trips" : "/map")} style={{ flex: 1, alignItems: "center", borderLeftWidth: i ? 1 : 0, borderLeftColor: t.line }}>
+            <Text style={{ ...FONT.bodyBold, fontSize: 20, color: t.ink }}>{n}</Text>
+            <Muted style={{ fontSize: 13 }}>{l}</Muted>
+          </Pressable>
         ))}
-      </Card>
-      <Card style={{ gap: 10 }}>
-        <CurrencyPicker label="Your currency" value={profile.currency ?? currencyOf(profile.home ?? profile.passport)} onChange={(c) => saveProfile({ ...profile, currency: c })} hint="Prices and budgets show in this. Each trip can use its own currency too." />
-      </Card>
-      <Card style={{ gap: 12 }}>
-        <H3>Your vibe</H3>
+      </View>
+
+      <Group title="About you">
+        <View style={{ gap: 6 }}>
+          <Muted style={{ fontSize: 13 }}>Full name</Muted>
+          <TextInput value={name} onChangeText={setName} onBlur={() => name.trim() && saveProfile({ ...profile, name: name.trim() })} placeholder="Your full name" placeholderTextColor={t.muted}
+            style={{ backgroundColor: t.surface2, borderRadius: R.sm, borderWidth: 1, borderColor: t.line, color: t.ink, ...FONT.body, fontSize: 16, paddingHorizontal: 14, paddingVertical: 12, outlineWidth: 0 }} />
+        </View>
+        <CountryPicker label="Passport" value={profile.passport} onChange={(passport) => saveProfile({ ...profile, passport })} />
+        <CountryPicker label="Where you live" value={profile.home ?? profile.passport} onChange={(home) => saveProfile({ ...profile, home })} />
+        <CurrencyPicker label="Currency" value={profile.currency ?? currencyOf(profile.home ?? profile.passport)} onChange={(c) => saveProfile({ ...profile, currency: c })} />
+      </Group>
+
+      <Group title="Your vibe">
         <Row gap={6} wrap>{VIBE_PICKS.map((v) => <Chip key={v.id} label={`${v.emoji} ${v.label}`} on={picks.includes(v.id)} onPress={() => toggle(v.id)} />)}</Row>
-      </Card>
-      <Card style={{ gap: 12 }}>
-        <H3>How {APP.assistant} talks to you</H3>
-        <View style={{ flexDirection: "row", gap: 8 }}>{ASSISTANT_STYLES.map((s) => <Tile key={s.id} emoji={s.emoji} label={s.label} on={(profile.assistantStyle ?? "warm") === s.id} onPress={() => saveProfile({ ...profile, assistantStyle: s.id })} style={{ flex: 1, minHeight: 90 }} />)}</View>
-      </Card>
-      <Card style={{ gap: 10 }}>
-        <Between><H3 style={{ flex: 1 }}>&quot;Been there&quot; badge</H3><Switch value={!!profile.publicMap} disabled={!session} onValueChange={(v) => saveProfile({ ...profile, publicMap: v })} trackColor={{ true: t.brand, false: t.line }} thumbColor="#fff" /></Between>
-        <Muted>Show the countries you&apos;ve been to on your community posts so people planning a trip can ask you. Only your first name is shown.{!session ? " Needs an account." : ""}</Muted>
-      </Card>
-      <Card style={{ gap: 10 }}>
-        <H3>Account</H3>
-        {!cloudEnabled ? <Muted>Accounts switch on soon. Until then, everything is saved on this phone.</Muted>
-          : session ? <><Body>Signed in as <Strong>{session.user.phone ? `+${session.user.phone}` : session.user.email}</Strong></Body><Button label="Sign out" kind="ghost" onPress={signOut} /></>
-          : <><Muted>You&apos;re using {APP.name} as a guest, so everything stays on this phone. Create a free account to sync your trips, invite friends and vote together.</Muted><Button label="Create account or log in" onPress={exitGuest} /></>}
-      </Card>
-      <Card style={{ gap: 10 }}>
-        <H3>Your data</H3>
-        <Muted>{APP.name} never sells your data.</Muted>
+      </Group>
+
+      <Group title={`How ${APP.assistant} talks to you`}>
+        <View style={{ flexDirection: "row", backgroundColor: t.surface2, borderRadius: 12, padding: 4 }}>
+          {ASSISTANT_STYLES.map((s) => {
+            const on = (profile.assistantStyle ?? "warm") === s.id;
+            return (
+              <Pressable key={s.id} onPress={() => { tap(); saveProfile({ ...profile, assistantStyle: s.id }); }} style={{ flex: 1, paddingVertical: 9, borderRadius: 9, alignItems: "center", backgroundColor: on ? t.surface : "transparent" }}>
+                <Text style={{ ...FONT.bodySemi, fontSize: 13, color: on ? t.ink : t.muted }}>{s.emoji} {s.label.split(" ")[0]}</Text>
+              </Pressable>
+            );
+          })}
+        </View>
+        <Muted style={{ fontSize: 13 }}>{ASSISTANT_STYLES.find((s) => s.id === (profile.assistantStyle ?? "warm"))?.hint}</Muted>
+      </Group>
+
+      <Group title="Privacy">
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
+          <View style={{ flex: 1, gap: 2 }}>
+            <Text style={{ ...FONT.bodySemi, fontSize: 16, color: t.ink }}>&quot;Been there&quot; badge</Text>
+            <Muted style={{ fontSize: 13 }}>Show the countries you&apos;ve visited on your community posts. Only your first name is shown.{!session ? " Needs an account." : ""}</Muted>
+          </View>
+          <Switch value={!!profile.publicMap} disabled={!session} onValueChange={(v) => saveProfile({ ...profile, publicMap: v })} trackColor={{ true: t.brand, false: t.line }} thumbColor="#fff" />
+        </View>
+      </Group>
+
+      <View style={{ gap: 10 }}>
+        <ActionRow icon="lock" title="Safety check-in" sub="Tell someone you arrived safely" onPress={() => router.push("/safety")} />
+        <ActionRow icon="chat" title="Community" sub="Ask people who've been there" onPress={() => router.push("/community")} />
+      </View>
+
+      <Group title="Account">
+        {!cloudEnabled ? <Muted>Accounts open soon. Until then, everything is saved on this phone.</Muted>
+          : session ? <><Muted>Signed in as {session.user.phone ? `+${session.user.phone}` : session.user.email}</Muted><Button label="Sign out" kind="ghost" small onPress={signOut} /></>
+          : <><Muted>You&apos;re using {APP.name} as a guest. Create a free account to sync trips and invite friends.</Muted><Button label="Create account or log in" small onPress={exitGuest} /></>}
         <Button label="Clear this phone" kind="danger" small onPress={reset} />
-      </Card>
-      <Button label="Safety check-in" kind="ghost" onPress={() => router.push("/safety")} />
+      </Group>
+
+      <Modal visible={sheet} transparent animationType="slide" onRequestClose={() => setSheet(false)}>
+        <Pressable style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.5)" }} onPress={() => setSheet(false)} />
+        <View style={{ backgroundColor: t.surface, borderTopLeftRadius: 26, borderTopRightRadius: 26, padding: 20, paddingBottom: insets.bottom + 20, gap: 16 }}>
+          <View style={{ alignSelf: "center", width: 40, height: 5, borderRadius: 3, backgroundColor: t.lineStrong }} />
+          <Text style={{ ...FONT.bodyBold, fontSize: 20, color: t.ink }}>Profile picture</Text>
+          <Button label="Choose a photo" onPress={pickPhoto} style={{ alignSelf: "stretch" }} />
+          <Muted>Or pick an animated avatar</Muted>
+          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10 }}>
+            {AVATAR_EMOJI.map((e) => (
+              <Pressable key={e} onPress={() => { tap(); saveProfile({ ...profile, avatarEmoji: e, avatar: undefined }); setSheet(false); }}
+                style={{ width: 56, height: 56, borderRadius: 28, alignItems: "center", justifyContent: "center", backgroundColor: profile.avatarEmoji === e && !profile.avatar ? t.brand : t.surface2 }}>
+                <Text style={{ fontSize: 28 }}>{e}</Text>
+              </Pressable>
+            ))}
+          </View>
+          {(profile.avatar || profile.avatarEmoji) && <Button label="Remove picture" kind="ghost" small onPress={() => { saveProfile({ ...profile, avatar: undefined, avatarEmoji: undefined }); setSheet(false); }} />}
+        </View>
+      </Modal>
     </Screen>
+  );
+}
+
+function Group({ title, children }: { title: string; children: ReactNode }) {
+  const t = useTheme();
+  return (
+    <View style={{ gap: 8 }}>
+      <Text style={{ ...FONT.bodySemi, fontSize: 15, color: t.muted, paddingLeft: 4 }}>{title}</Text>
+      <View style={{ backgroundColor: t.surface, borderRadius: 18, borderWidth: 1, borderColor: t.line, padding: 16, gap: 14 }}>{children}</View>
+    </View>
   );
 }

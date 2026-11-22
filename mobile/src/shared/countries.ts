@@ -1,6 +1,6 @@
 // GENERATED from src/lib/countries.ts by scripts/sync-shared.js. Do not edit here.
 // Country guides. Facts checked as of November 2026; always confirm with official sources before travel.
-export type Region = "africa" | "asia" | "europe";
+export type Region = "africa" | "asia" | "europe" | "north-america" | "south-america" | "oceania";
 export interface Country {
   code: string; slug: string; name: string; region: Region; capital: string; currency: string;
   languages: string; plugs: string; bestMonths: number[]; okMonths: number[]; weather: string;
@@ -1401,12 +1401,386 @@ export const COUNTRIES: Country[] = [
    "Brno"
   ],
   "itinerary": null
- }
+ },
+{
+ "code": "US",
+ "slug": "united-states",
+ "name": "United States",
+ "region": "north-america",
+ "capital": "Washington, D.C.",
+ "currency": "USD · US dollar",
+ "languages": "English, Spanish",
+ "plugs": "A, B",
+ "bestMonths": [
+  4,
+  5,
+  6,
+  9,
+  10
+ ],
+ "okMonths": [
+  3,
+  7,
+  8,
+  11
+ ],
+ "weather": "Huge country, many climates. Spring and autumn are mild almost everywhere; summers are hot in the south.",
+ "moneyTip": "Tipping 15–20% is expected in restaurants and taxis. Prices shown usually exclude sales tax.",
+ "dailyBudget": [
+  70,
+  180,
+  400
+ ],
+ "highlights": [
+  "New York City",
+  "Grand Canyon",
+  "Miami",
+  "New Orleans",
+  "California coast"
+ ],
+ "itinerary": null
+},
+{
+ "code": "CA",
+ "slug": "canada",
+ "name": "Canada",
+ "region": "north-america",
+ "capital": "Ottawa",
+ "currency": "CAD · Canadian dollar",
+ "languages": "English, French",
+ "plugs": "A, B",
+ "bestMonths": [
+  6,
+  7,
+  8,
+  9
+ ],
+ "okMonths": [
+  5,
+  10,
+  12,
+  1,
+  2
+ ],
+ "weather": "Warm summers Jun–Sep; long, very cold winters, great for skiing.",
+ "moneyTip": "Cards and tap-to-pay work almost everywhere. Tip 15–20% in restaurants.",
+ "dailyBudget": [
+  65,
+  160,
+  350
+ ],
+ "highlights": [
+  "Banff and Lake Louise",
+  "Toronto",
+  "Montréal",
+  "Vancouver",
+  "Niagara Falls"
+ ],
+ "itinerary": null
+},
+{
+ "code": "MX",
+ "slug": "mexico",
+ "name": "Mexico",
+ "region": "north-america",
+ "capital": "Mexico City",
+ "currency": "MXN · Mexican peso",
+ "languages": "Spanish",
+ "plugs": "A, B",
+ "bestMonths": [
+  11,
+  12,
+  1,
+  2,
+  3,
+  4
+ ],
+ "okMonths": [
+  5,
+  10
+ ],
+ "weather": "Dry season Nov–Apr. Rain and hurricanes are possible Jun–Oct on the coasts.",
+ "moneyTip": "Pay in pesos, not dollars, to get a fair price. Use bank ATMs inside branches.",
+ "dailyBudget": [
+  35,
+  85,
+  200
+ ],
+ "highlights": [
+  "Mexico City",
+  "Oaxaca",
+  "Tulum and the cenotes",
+  "Chichén Itzá",
+  "Guanajuato"
+ ],
+ "itinerary": null
+},
+{
+ "code": "BR",
+ "slug": "brazil",
+ "name": "Brazil",
+ "region": "south-america",
+ "capital": "Brasília",
+ "currency": "BRL · Brazilian real",
+ "languages": "Portuguese",
+ "plugs": "N, C",
+ "bestMonths": [
+  4,
+  5,
+  8,
+  9,
+  10
+ ],
+ "okMonths": [
+  6,
+  7,
+  11
+ ],
+ "weather": "Tropical. Rio is driest May–Sep; Carnival is in February or March.",
+ "moneyTip": "Pix (instant bank payment) is everywhere; cards work in cities. Carry little cash on the beach.",
+ "dailyBudget": [
+  35,
+  90,
+  220
+ ],
+ "highlights": [
+  "Rio de Janeiro",
+  "Salvador",
+  "Iguaçu Falls",
+  "Florianópolis",
+  "Lençóis Maranhenses"
+ ],
+ "itinerary": null
+},
+{
+ "code": "AR",
+ "slug": "argentina",
+ "name": "Argentina",
+ "region": "south-america",
+ "capital": "Buenos Aires",
+ "currency": "ARS · Argentine peso",
+ "languages": "Spanish",
+ "plugs": "I, C",
+ "bestMonths": [
+  3,
+  4,
+  5,
+  9,
+  10,
+  11
+ ],
+ "okMonths": [
+  12,
+  1,
+  2
+ ],
+ "weather": "Seasons are opposite to Europe. Buenos Aires is best in spring and autumn; Patagonia Nov–Mar.",
+ "moneyTip": "Prices change fast. Foreign cards often get a better rate than cash exchange; check before you go.",
+ "dailyBudget": [
+  35,
+  80,
+  200
+ ],
+ "highlights": [
+  "Buenos Aires",
+  "Patagonia and Perito Moreno Glacier",
+  "Mendoza wine country",
+  "Iguazú Falls",
+  "Salta"
+ ],
+ "itinerary": null
+},
+{
+ "code": "PE",
+ "slug": "peru",
+ "name": "Peru",
+ "region": "south-america",
+ "capital": "Lima",
+ "currency": "PEN · Peruvian sol",
+ "languages": "Spanish, Quechua",
+ "plugs": "A, C",
+ "bestMonths": [
+  5,
+  6,
+  7,
+  8,
+  9
+ ],
+ "okMonths": [
+  4,
+  10
+ ],
+ "weather": "Andes dry season May–Sep is best for Machu Picchu. Lima is grey and mild most of the year.",
+ "moneyTip": "Book Machu Picchu tickets weeks ahead on the official site. Carry soles for markets and small towns.",
+ "dailyBudget": [
+  30,
+  70,
+  180
+ ],
+ "highlights": [
+  "Machu Picchu",
+  "Cusco",
+  "Lima's food scene",
+  "Sacred Valley",
+  "Lake Titicaca"
+ ],
+ "itinerary": null
+},
+{
+ "code": "CO",
+ "slug": "colombia",
+ "name": "Colombia",
+ "region": "south-america",
+ "capital": "Bogotá",
+ "currency": "COP · Colombian peso",
+ "languages": "Spanish",
+ "plugs": "A, B",
+ "bestMonths": [
+  12,
+  1,
+  2,
+  3,
+  7,
+  8
+ ],
+ "okMonths": [
+  6,
+  9
+ ],
+ "weather": "Weather depends on altitude more than season. December–March and July–August are driest.",
+ "moneyTip": "Use ATMs inside banks or malls. Ride apps are safer than hailing taxis at night.",
+ "dailyBudget": [
+  30,
+  70,
+  180
+ ],
+ "highlights": [
+  "Cartagena",
+  "Medellín",
+  "Coffee region",
+  "Tayrona National Park",
+  "Bogotá"
+ ],
+ "itinerary": null
+},
+{
+ "code": "AU",
+ "slug": "australia",
+ "name": "Australia",
+ "region": "oceania",
+ "capital": "Canberra",
+ "currency": "AUD · Australian dollar",
+ "languages": "English",
+ "plugs": "I",
+ "bestMonths": [
+  9,
+  10,
+  11,
+  3,
+  4,
+  5
+ ],
+ "okMonths": [
+  12,
+  1,
+  2
+ ],
+ "weather": "Seasons are opposite to Europe. Spring (Sep–Nov) and autumn (Mar–May) are best in most cities.",
+ "moneyTip": "Tap-to-pay works almost everywhere, even for small amounts. Tipping isn't expected.",
+ "dailyBudget": [
+  70,
+  170,
+  380
+ ],
+ "highlights": [
+  "Sydney",
+  "Great Barrier Reef",
+  "Melbourne",
+  "Uluru",
+  "Great Ocean Road"
+ ],
+ "itinerary": null
+},
+{
+ "code": "NZ",
+ "slug": "new-zealand",
+ "name": "New Zealand",
+ "region": "oceania",
+ "capital": "Wellington",
+ "currency": "NZD · New Zealand dollar",
+ "languages": "English, Māori",
+ "plugs": "I",
+ "bestMonths": [
+  12,
+  1,
+  2,
+  3
+ ],
+ "okMonths": [
+  11,
+  4
+ ],
+ "weather": "Summer Dec–Mar is warm and long. Winter Jun–Aug brings skiing in the South Island.",
+ "moneyTip": "Cards everywhere; campervans and road trips are the best-value way to see the country.",
+ "dailyBudget": [
+  65,
+  160,
+  350
+ ],
+ "highlights": [
+  "Queenstown",
+  "Milford Sound",
+  "Rotorua",
+  "Auckland",
+  "Abel Tasman"
+ ],
+ "itinerary": null
+},
+{
+ "code": "FJ",
+ "slug": "fiji",
+ "name": "Fiji",
+ "region": "oceania",
+ "capital": "Suva",
+ "currency": "FJD · Fijian dollar",
+ "languages": "English, Fijian, Fiji Hindi",
+ "plugs": "I",
+ "bestMonths": [
+  5,
+  6,
+  7,
+  8,
+  9,
+  10
+ ],
+ "okMonths": [
+  4,
+  11
+ ],
+ "weather": "Dry season May–Oct is sunny and less humid. Cyclone season is Nov–Apr.",
+ "moneyTip": "Resorts take cards; carry Fijian dollars for villages, markets and kava ceremonies.",
+ "dailyBudget": [
+  45,
+  120,
+  300
+ ],
+ "highlights": [
+  "Mamanuca Islands",
+  "Yasawa Islands",
+  "Coral Coast",
+  "Taveuni",
+  "Nadi"
+ ],
+ "itinerary": null
+}
 ];
 export const REGIONS: { id: Region; name: string; blurb: string }[] = [
   { id: "africa", name: "Africa", blurb: "Start close to home: safaris, beaches, old cities and the easiest visas for African passports." },
   { id: "asia", name: "Asia", blurb: "Islands, street food and big cities, with many visa-on-arrival and eVisa options." },
   { id: "europe", name: "Europe", blurb: "Schengen, the UK and Türkiye. Plan your visa first, then the fun part." },
+  { id: "north-america", name: "North America", blurb: "Big cities, road trips and beaches from Canada to Mexico. Most need a visa, so start early." },
+  { id: "south-america", name: "South America", blurb: "Carnival, the Andes and Amazon. Several countries are visa-free for many African passports." },
+  { id: "oceania", name: "Oceania", blurb: "Australia, New Zealand and the Pacific islands: reefs, mountains and long flights worth taking." },
 ];
 export const countryBySlug = (s: string) => COUNTRIES.find((c) => c.slug === s);
 export const countryByCode = (c: string) => COUNTRIES.find((x) => x.code === c.toUpperCase());

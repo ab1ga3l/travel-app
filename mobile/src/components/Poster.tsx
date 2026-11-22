@@ -1,5 +1,6 @@
 // Night-card art for trips, countries and gems: soft regional glow, contour rings, lime route.
 import type { ReactNode } from "react";
+import { Image } from "expo-image";
 import { Text, View, type StyleProp, type ViewStyle } from "react-native";
 import Svg, { Circle, Defs, LinearGradient, Path, RadialGradient, Rect, Stop } from "react-native-svg";
 import { flag } from "@/shared/world";
@@ -41,12 +42,28 @@ export function PosterArt({ code, region }: { code: string; region: string }) {
 }
 
 /** A poster block: art behind, flag + pill on top, title at the bottom. */
-export function Poster({ code, seedKey, region, title, pill, sub, height = 170, style }: { code: string; seedKey?: string; region: string; title: string; pill?: string; sub?: ReactNode; height?: number; style?: StyleProp<ViewStyle> }) {
+/** A darkening layer over photos so the white title and pill stay readable. */
+function Shade() {
+  return (
+    <Svg width="100%" height="100%" viewBox="0 0 10 10" preserveAspectRatio="none" style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }}>
+      <Defs>
+        <LinearGradient id="shade" x1="0" y1="0" x2="0" y2="1">
+          <Stop offset="0" stopColor="#000" stopOpacity="0.35" /><Stop offset="0.35" stopColor="#000" stopOpacity="0.08" /><Stop offset="0.65" stopColor="#000" stopOpacity="0.45" /><Stop offset="1" stopColor="#000" stopOpacity="0.88" />
+        </LinearGradient>
+      </Defs>
+      <Rect width="10" height="10" fill="url(#shade)" />
+    </Svg>
+  );
+}
+
+/** A card image: a real photo when we have one (night-card art shows while it loads, or if it fails). */
+export function Poster({ code, seedKey, region, title, pill, sub, height = 170, style, photo, showFlag = true }: { code: string; seedKey?: string; region: string; title: string; pill?: string; sub?: ReactNode; height?: number; style?: StyleProp<ViewStyle>; photo?: string; showFlag?: boolean }) {
   return (
     <View style={[{ height, borderRadius: 20, overflow: "hidden", padding: 16, justifyContent: "space-between", backgroundColor: "#000000" }, style]}>
       <PosterArt code={seedKey ?? code} region={region} />
+      {photo ? <><Image source={{ uri: photo }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} contentFit="cover" transition={250} cachePolicy="disk" /><Shade /></> : null}
       <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start" }}>
-        <Text style={{ fontSize: 28 }}>{flag(code)}</Text>
+        <Text style={{ fontSize: 28 }}>{showFlag ? flag(code) : ""}</Text>
         {pill ? <Pill label={pill} /> : null}
       </View>
       <View style={{ gap: 4 }}>

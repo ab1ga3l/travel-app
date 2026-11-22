@@ -2,6 +2,7 @@ import { router } from "expo-router";
 import { Text, View } from "react-native";
 import { countryByCode } from "@/shared/countries";
 import { daysUntil, potRaised, tripPhase, type TripDoc } from "@/shared/tripTypes";
+import { countryPhoto } from "@/shared/photos";
 import { nameOf } from "@/shared/world";
 import { FONT, useTheme } from "@/theme";
 import { Poster } from "./Poster";
@@ -33,7 +34,7 @@ export function TripCard({ t }: { t: TripDoc }) {
   const pct = t.pot.target ? Math.min(100, Math.round((raised / t.pot.target) * 100)) : 0;
   return (
     <Card onPress={() => router.push(`/trip/${t.id}`)} style={{ padding: 0, overflow: "hidden", gap: 0 }}>
-      <Poster code={t.country} seedKey={t.country + t.id.slice(0, 4)} region={countryByCode(t.country)?.region ?? "africa"} title={t.name} pill={tripPill(t)} height={130} style={{ borderRadius: 0 }} />
+      <Poster code={t.country} seedKey={t.country + t.id.slice(0, 4)} region={countryByCode(t.country)?.region ?? "africa"} title={t.name} pill={tripPill(t)} height={150} style={{ borderRadius: 0 }} photo={countryPhoto(t.country)?.url} />
       <View style={{ padding: 16, gap: 10 }}>
         <Between><Muted>{nameOf(t.country)}{t.start ? ` · ${t.start}` : ""}</Muted><Avatars names={t.members.map((m) => m.name)} /></Between>
         {t.members.length > 1 && t.pot.target > 0 && (

@@ -1,0 +1,83 @@
+// Community: ask travellers who've been there. Posts are shared through Supabase (same tables as the website).
+import { useCallback, useEffect, useState } from "react";
+import { Linking, Pressable, ScrollView, Text, TextInput, View } from "react-native";
+import { CountryPicker } from "@/components/CountryPicker";
+import { Button, Card, Empty, Muted, Note, Row, Screen, Strong, tap } from "@/components/ui";
+import { useApp } from "@/lib/store";
+import { cloudEnabled, sb } from "@/lib/supabase";
+import { flag, nameOf } from "@/shared/world";
+import { FONT, R, useTheme } from "@/theme";
+
+const TOPICS = [["visa", "🛂 Visa"], ["money", "💳 Money"], ["safety", "🛟 Safety"], ["gems", "💎 Gems"], ["transport", "🚌 Getting around"], ["moving", "🏡 Moving"], ["meetups", "👋 Meetups"]] as const;
+type Topic = (typeof TOPICS)[number][0];
+interface Post { id: string; user_id: string; author_name: string; country: string | null; topic: Topic; body: string; link: string | null; created_at: string; replies?: { id: string; author_name: string; body: string }[] }
+
+export default function Community() {
+  const t = useTheme();
+  const { profile, session } = useApp();
+  const [topic, setTopic] = useState<Topic | "">("");
+  const [country, setCountry] = useState<string | undefined>(undefined);
+  const [posts, setPosts] = useState<Post[] | null>(null);
+  const [body, setBody] = useState("");
+  const [newTopic, setNewTopic] = useState<Topic>("visa");
+  const [msg, setMsg] = useState("");
+
+  const load = useCallback(async () => {
+    const c = sb();
+    if (!c) { setPosts([]); return; }
+    let q = c.from("posts").select("id,user_id,author_name,country,topic,body,link,created_at,replies(id,author_name,body)").order("created_at", { ascending: false }).limit(50);
+    if (topic) q = q.eq("topic", topic);
+    if (country) q = q.eq("country", country);
+    const { data } = await q;
+    setPosts((data ?? []) as Post[]);
+  }, [topic, country]);
+  useEffect(() => { load(); }, [load]);
+
+  const post = async () => {
+    const c = sb();
+    if (!c || !session || body.trim().length < 5) return;
+    const { error } = await c.from("posts").insert({ user_id: session.user.id, author_name: profile?.name.split(" ")[0] || "Traveller", country: country ?? null, topic: newTopic, body: body.trim() });
+    if (error) return setMsg("Couldn't post. Please try again.");
+    setBody(""); setMsg("Posted!"); load();
+  };
+
+  return (
+    <Screen header padBottom={60}>
+      <Muted>Ask people who&apos;ve just been there: visas, money, safety and the best spots.</Muted>
+      {!cloudEnabled ? (
+        <Empty emoji="💬" title="The community opens with accounts" text="Soon you'll be able to ask travellers from your country who've been where you're going, and share your own tips." />
+      ) : (
+        <>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingRight: 18 }} style={{ marginRight: -18 }}>
+            {[["", "All"], ...TOPICS].map(([id, name]) => (
+              <Pressable key={id} onPress={() => { tap(); setTopic(id as Topic | ""); }} style={{ paddingVertical: 8, paddingHorizontal: 14, borderRadius: 999, backgroundColor: topic === id ? t.ink : t.surface, borderWidth: 1, borderColor: topic === id ? t.ink : t.line }}>
+                <Text style={{ ...FONT.bodySemi, fontSize: 14, color: topic === id ? t.bg : t.ink }}>{name}</Text>
+              </Pressable>
+            ))}
+          </ScrollView>
+          <CountryPicker label="Country" value={country} onChange={setCountry} placeholder="Any country" />
+          {session ? (
+            <Card style={{ gap: 10 }}>
+              <TextInput multiline value={body} onChangeText={setBody} placeholder={country ? `Ask about ${nameOf(country)}…` : "Ask a question or share a tip…"} placeholderTextColor={t.muted}
+                style={{ minHeight: 70, textAlignVertical: "top", color: t.ink, ...FONT.body, fontSize: 16, outlineWidth: 0, backgroundColor: t.surface2, borderRadius: R.sm, padding: 12 }} />
+              <Row gap={6} wrap>{TOPICS.map(([id, name]) => <Pressable key={id} onPress={() => setNewTopic(id)} style={{ paddingVertical: 6, paddingHorizontal: 10, borderRadius: 999, backgroundColor: newTopic === id ? t.surface2 : "transparent", borderWidth: 1, borderColor: t.line }}><Text style={{ ...FONT.bodyMedium, fontSize: 12.5, color: t.ink }}>{name}</Text></Pressable>)}</Row>
+              <Row gap={10}><Button label="Post" small disabled={body.trim().length < 5} onPress={post} />{msg ? <Muted>{msg}</Muted> : null}</Row>
+            </Card>
+          ) : <Note>Create an account to post and reply: Profile → Create account.</Note>}
+          {posts === null ? <Muted>Loading…</Muted> : posts.length === 0 ? <Empty emoji="💬" title="No posts here yet." text="Start the conversation." /> : posts.map((p) => (
+            <Card key={p.id} style={{ gap: 8 }}>
+              <Row gap={8} wrap>
+                <Strong>{p.author_name}</Strong>
+                {p.country ? <Muted style={{ fontSize: 13 }}>{flag(p.country)} {nameOf(p.country)}</Muted> : null}
+                <Muted style={{ fontSize: 12 }}>{p.created_at.slice(0, 10)}</Muted>
+              </Row>
+              <Text style={{ ...FONT.body, fontSize: 15.5, lineHeight: 22, color: t.ink }}>{p.body}</Text>
+              {p.link ? <Pressable onPress={() => Linking.openURL(p.link!)}><Text style={{ ...FONT.bodySemi, color: t.brandText }}>Open link ↗</Text></Pressable> : null}
+              {p.replies?.map((r) => <View key={r.id} style={{ backgroundColor: t.surface2, borderRadius: 12, padding: 10, gap: 2 }}><Strong style={{ fontSize: 13 }}>{r.author_name}</Strong><Text style={{ ...FONT.body, fontSize: 14.5, color: t.ink }}>{r.body}</Text></View>)}
+            </Card>
+          ))}
+        </>
+      )}
+    </Screen>
+  );
+}

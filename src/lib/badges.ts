@@ -50,3 +50,13 @@ export function travelStreak(places: Place[]) {
   while (years.has(y)) { n++; y--; }
   return n;
 }
+
+/** Days in a row (ending today or yesterday) with at least one snap. */
+export function snapStreak(places: Place[]) {
+  const days = new Set(places.flatMap((p) => p.snaps ?? []).map((s) => s.at.slice(0, 10)));
+  const d = new Date();
+  if (!days.has(d.toISOString().slice(0, 10))) d.setDate(d.getDate() - 1);
+  let n = 0;
+  while (days.has(d.toISOString().slice(0, 10))) { n++; d.setDate(d.getDate() - 1); }
+  return n;
+}

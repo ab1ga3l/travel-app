@@ -3,7 +3,8 @@
 import type { AssistantStyle, Interest, Vibe } from "./site";
 
 export type PlaceStatus = "been" | "going" | "dream";
-export interface Place { id: string; country: string; status: PlaceStatus; start?: string; end?: string; note?: string }
+export interface Snap { uri: string; at: string }
+export interface Place { id: string; country: string; status: PlaceStatus; start?: string; end?: string; note?: string; snaps?: Snap[] }
 export interface Profile {
   name: string;
   passport: string; // ISO2: where you're from
@@ -19,5 +20,7 @@ export interface Profile {
   assistantNickname?: string;
   onboarded?: boolean;
   publicMap?: boolean;
+  avatar?: string; // photo picked on the phone (local file or data URL)
+  avatarEmoji?: string; // animated emoji avatar, used when there is no photo
 }
 export type Vote = "yes" | "no" | "abstain";

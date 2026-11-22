@@ -1,18 +1,27 @@
 // Country guide: visa for your passport, when to go, money, things to do, gems, etiquette, living there.
 import { router, Stack, useLocalSearchParams } from "expo-router";
-import { Text, View } from "react-native";
+import { useState } from "react";
+import { Linking, Pressable, Text, View } from "react-native";
 import { Poster } from "@/components/Poster";
-import { Badge, Between, Body, Button, Card, Empty, H2, H3, Muted, Row, Screen, Stat, Strong } from "@/components/ui";
+import { Badge, Between, Body, Button, Card, Empty, H2, H3, Muted, Row, Screen, Strong } from "@/components/ui";
 import { useApp, useVisaRow } from "@/lib/store";
 import { useMoney } from "@/lib/useMoney";
 import { countryByCode } from "@/shared/countries";
 import { EXTRAS } from "@/shared/countryExtras";
 import { gemsFor } from "@/shared/gems";
+import { countryPhoto } from "@/shared/photos";
 import { vibeInfo } from "@/shared/site";
 import { nameOf, visaLabel, type VisaCode } from "@/shared/world";
 import { FONT, useTheme, withAlpha } from "@/theme";
 
 const M = ["J", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D"];
+const TIERS: [string, string][] = [
+  ["Backpacker", "Hostels or guesthouses, street food and public transport."],
+  ["Comfy", "A good mid-range room, sit-down meals and some taxis."],
+  ["Treat", "A boutique hotel, nice restaurants and private drivers."],
+];
+// How a typical day's spend splits, based on traveller budgets for these countries.
+const SPLIT: [string, number][] = [["Stay", 0.45], ["Food and drinks", 0.25], ["Getting around", 0.15], ["Activities", 0.15]];
 
 export default function CountryScreen() {
   const t = useTheme();
@@ -25,6 +34,7 @@ export default function CountryScreen() {
   const ex = EXTRAS[cc];
   const v = visaLabel(row[cc] as VisaCode);
   const now = new Date().getMonth() + 1;
+  const [tier, setTier] = useState(1);
 
   if (!c) {
     return (
@@ -40,7 +50,7 @@ export default function CountryScreen() {
   return (
     <Screen header padBottom={60}>
       <Stack.Screen options={{ title: c.name }} />
-      <Poster code={cc} region={c.region} title={c.name} pill={`${usd(c.dailyBudget[1])}/day`} height={200}
+      <Poster code={cc} region={c.region} title={c.name} pill={`${usd(c.dailyBudget[1])}/day`} height={240} photo={countryPhoto(cc)?.url}
         sub={ex ? <Text style={{ ...FONT.body, fontSize: 13.5, color: "rgba(244,241,234,0.85)" }}>{ex.tagline}</Text> : undefined} />
       {profile && cc !== profile.passport && (
         <Card glow style={{ gap: 8 }}>
@@ -66,13 +76,42 @@ export default function CountryScreen() {
         <Body>{c.weather}</Body>
       </Card>
 
-      <H2>Money</H2>
-      <Row gap={10}>
-        <Stat value={usd(c.dailyBudget[0])} label="backpacker / day" />
-        <Stat value={usd(c.dailyBudget[1])} label="comfy / day" color={t.go} />
-        <Stat value={usd(c.dailyBudget[2])} label="treat / day" />
-      </Row>
+      <H2>Budget per day</H2>
+      <View style={{ flexDirection: "row", backgroundColor: t.surface, borderRadius: 14, padding: 4, borderWidth: 1, borderColor: t.line }}>
+        {TIERS.map(([label], i) => (
+          <Pressable key={label} onPress={() => setTier(i)} style={{ flex: 1, paddingVertical: 9, borderRadius: 10, alignItems: "center", backgroundColor: tier === i ? t.surface2 : "transparent" }}>
+            <Text style={{ ...FONT.bodySemi, fontSize: 14, color: tier === i ? t.ink : t.muted }}>{label}</Text>
+          </Pressable>
+        ))}
+      </View>
+      <Card style={{ gap: 10 }}>
+        <Between><Muted>Per person, per day</Muted><Text style={{ ...FONT.bodyBold, fontSize: 24, color: t.ink }}>{usd(c.dailyBudget[tier])}</Text></Between>
+        {SPLIT.map(([label, share]) => (
+          <View key={label} style={{ gap: 4 }}>
+            <Between><Body style={{ fontSize: 15 }}>{label}</Body><Body style={{ fontSize: 15 }}>{usd(c.dailyBudget[tier] * share)}</Body></Between>
+            <View style={{ height: 6, borderRadius: 3, backgroundColor: t.surface2 }}><View style={{ width: `${share * 100}%`, height: 6, borderRadius: 3, backgroundColor: t.brandText }} /></View>
+          </View>
+        ))}
+        <Muted style={{ fontSize: 13 }}>{TIERS[tier][1]} Flights, visas, safaris and park fees are extra.</Muted>
+      </Card>
       <Card style={{ gap: 6 }}><Strong>💳 {c.currency}</Strong><Body>{c.moneyTip}</Body><Muted style={{ fontSize: 13 }}>🗣️ {c.languages} · 🔌 Plug type {c.plugs} · 🏛️ {c.capital}</Muted></Card>
+
+      <H2>Places to stay</H2>
+      <Card style={{ gap: 4, paddingVertical: 8 }}>
+        {c.highlights.slice(0, 4).map((place, i) => (
+          <View key={place} style={{ paddingVertical: 12, borderTopWidth: i ? 1 : 0, borderTopColor: t.line, gap: 8 }}>
+            <Between>
+              <Strong style={{ flex: 1 }}>{place}</Strong>
+              <Muted style={{ fontSize: 13 }}>from {usd(c.dailyBudget[tier] * 0.45)}/night</Muted>
+            </Between>
+            <Row gap={8}>
+              <Button label="Booking.com" kind="ghost" small onPress={() => Linking.openURL(`https://www.booking.com/searchresults.html?ss=${encodeURIComponent(`${place}, ${c.name}`)}`)} />
+              <Button label="Airbnb" kind="ghost" small onPress={() => Linking.openURL(`https://www.airbnb.com/s/${encodeURIComponent(`${place}, ${c.name}`)}/homes`)} />
+            </Row>
+          </View>
+        ))}
+        <Muted style={{ fontSize: 12, paddingTop: 6 }}>Nightly prices are typical per person sharing a room, for the budget you picked above. Check reviews and the exact location before you book.</Muted>
+      </Card>
 
       {ex && (
         <View style={{ gap: 12 }}>

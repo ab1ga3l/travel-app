@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { View } from "react-native";
 import { Poster } from "@/components/Poster";
 import { tripPill } from "@/components/TripCard";
+import { ChatTab } from "@/components/trip/ChatTab";
 import { CrewTab } from "@/components/trip/CrewTab";
 import { PlanTab } from "@/components/trip/PlanTab";
 import { PotTab } from "@/components/trip/PotTab";
@@ -20,8 +21,8 @@ import { nameOf } from "@/shared/world";
 import { FONT } from "@/theme";
 import { Text } from "react-native";
 
-const TABS = [["plan", "🗓️ Plan"], ["ready", "✅ Ready"], ["vote", "🗳️ Vote"], ["pot", "💰 Pot"], ["split", "🧾 Split"], ["safety", "🛡️ Safety"], ["crew", "👥 Crew"]] as [Tab, string][];
-type Tab = "plan" | "ready" | "vote" | "pot" | "split" | "safety" | "crew";
+const TABS = [["plan", "🗓️ Plan"], ["chat", "💬 Chat"], ["ready", "✅ Ready"], ["vote", "🗳️ Vote"], ["pot", "💰 Pot"], ["split", "🧾 Split"], ["safety", "🛡️ Safety"], ["crew", "👥 Crew"]] as [Tab, string][];
+type Tab = "plan" | "chat" | "ready" | "vote" | "pot" | "split" | "safety" | "crew";
 
 export default function TripScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -60,6 +61,7 @@ export default function TripScreen() {
       </Row>
       <View style={{ marginRight: -18 }}><Segments items={TABS} value={tab} onChange={setTab} /></View>
       {tab === "plan" && <PlanTab {...props} />}
+      {tab === "chat" && <ChatTab {...props} />}
       {tab === "ready" && <ReadyTab {...props} />}
       {tab === "vote" && <VoteTab {...props} />}
       {tab === "pot" && <PotTab {...props} />}

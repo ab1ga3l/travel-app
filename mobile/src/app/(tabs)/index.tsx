@@ -10,6 +10,8 @@ import { useApp, useVisaRow } from "@/lib/store";
 import { useMoney } from "@/lib/useMoney";
 import { COUNTRIES } from "@/shared/countries";
 import { matchScore } from "@/shared/match";
+import { countryPhoto } from "@/shared/photos";
+import { Avatar } from "@/components/Avatar";
 import { tripPhase } from "@/shared/tripTypes";
 import { flag, nameOf, visaLabel, VISA_SOURCE, type VisaCode } from "@/shared/world";
 import { FONT, tone, useTheme } from "@/theme";
@@ -58,8 +60,8 @@ export default function Home() {
     <Screen>
       <Between>
         <Eyebrow>Hey {profile.name.split(" ")[0] || "traveller"} {flag(profile.passport)}</Eyebrow>
-        <Pressable onPress={() => { tap(); router.push("/profile"); }} hitSlop={10} style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: t.surface2, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: t.line }}>
-          <Text style={{ ...FONT.display, color: t.ink }}>{(profile.name || "?")[0].toUpperCase()}</Text>
+        <Pressable onPress={() => { tap(); router.push("/profile"); }} hitSlop={10} accessibilityLabel="Your profile">
+          <Avatar profile={profile} size={40} ring={false} />
         </Pressable>
       </Between>
       <H1>Where are we <Hi>going next?</Hi></H1>
@@ -90,7 +92,7 @@ export default function Home() {
             const v = visaLabel(row[c.code] as VisaCode);
             return (
               <Pressable key={c.code} onPress={() => { tap(); router.push(`/country/${c.code}`); }} style={{ width: 230 }}>
-                <Poster code={c.code} region={c.region} title={c.name} pill={`${usd(c.dailyBudget[1])}/day`} height={190} sub={<Badge label={v.label} t={v.tone} onDark />} />
+                <Poster code={c.code} region={c.region} title={c.name} pill={`${usd(c.dailyBudget[1])}/day`} height={190} photo={countryPhoto(c.code)?.url} sub={<Badge label={v.label} t={v.tone} onDark />} />
               </Pressable>
             );
           })}

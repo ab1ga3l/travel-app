@@ -57,6 +57,10 @@ function Root() {
           <Stack.Screen name="profile" options={{ headerShown: true, title: "Profile" }} />
           <Stack.Screen name="safety" options={{ headerShown: true, title: "Safety" }} />
           <Stack.Screen name="ask" options={{ headerShown: true, title: "Aviora" }} />
+          <Stack.Screen name="gems" options={{ headerShown: true, title: "Hidden gems" }} />
+          <Stack.Screen name="events" options={{ headerShown: true, title: "Events" }} />
+          <Stack.Screen name="community" options={{ headerShown: true, title: "Community" }} />
+          <Stack.Screen name="move" options={{ headerShown: true, title: "Move abroad" }} />
         </Stack.Protected>
       </Stack>
     </ThemeProvider>

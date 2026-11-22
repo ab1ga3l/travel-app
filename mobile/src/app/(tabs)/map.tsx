@@ -1,13 +1,15 @@
 // My map: where you've been, are going and dream of. Stats, stamps, badges and streaks.
+import { Image } from "expo-image";
+import * as ImagePicker from "expo-image-picker";
 import { router } from "expo-router";
 import { useMemo, useState } from "react";
-import { Modal, Pressable, Share, Text, View } from "react-native";
+import { Modal, Pressable, ScrollView, Share, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { CountryPicker } from "@/components/CountryPicker";
 import { Badge, Between, Button, Card, Chip, Eyebrow, Field, H1, H2, H3, Hi, Muted, Progress, Row, Screen, Segments, Stat } from "@/components/ui";
 import { WorldMap } from "@/components/WorldMap";
 import { newId, useApp, useVisaRow, type PlaceStatus } from "@/lib/store";
-import { badgesFor, travelStreak } from "@/shared/badges";
+import { badgesFor, snapStreak, travelStreak } from "@/shared/badges";
 import { CONTINENTS, continentOf } from "@/shared/geo";
 import { APP } from "@/shared/site";
 import { flag, nameOf, visaLabel, type VisaCode } from "@/shared/world";
@@ -26,6 +28,8 @@ export default function MyMap() {
 
   const been = useMemo(() => Array.from(new Set(places.filter((p) => p.status === "been").map((p) => p.country))), [places]);
   const streak = travelStreak(places);
+  const snapDays = snapStreak(places);
+  const snaps = places.flatMap((p) => (p.snaps ?? []).map((sn) => ({ ...sn, country: p.country }))).sort((a, b) => b.at.localeCompare(a.at));
   const badges = badgesFor(places, tripDocs, streak);
   const pct = ((been.length / 195) * 100).toFixed(1);
   const statusColor = { been: t.brandText, going: t.ready, dream: withAlpha(t.ink, 0.55) };
@@ -51,7 +55,7 @@ export default function MyMap() {
       <Row gap={10}>
         <Stat value={been.length} label="countries visited" color={t.go} />
         <Stat value={`${conts.filter((c) => c.n).length}/6`} label="continents" color={t.ready} />
-        <Stat value={streak ? `🔥${streak}` : "—"} label={streak ? "years in a row" : "add years for streaks"} />
+        <Stat value={snapDays ? `🔥${snapDays}` : streak ? `🔥${streak}` : "—"} label={snapDays ? (snapDays === 1 ? "day snap streak" : "days snap streak") : streak ? "years in a row" : "add a snap to start a streak"} />
       </Row>
       <Segments items={[["travels", "🗺️ My travels"], ["passport", "🛂 Where I can go"]]} value={mode} onChange={setMode} />
       <Card style={{ padding: 10 }}>
@@ -66,6 +70,21 @@ export default function MyMap() {
         <View style={{ flex: 1 }}><CountryPicker value={undefined} placeholder="＋ Add a country" onChange={setPicked} /></View>
         <Button label="Share" kind="soft" onPress={share} disabled={!been.length} />
       </Row>
+
+      {snaps.length > 0 && (
+        <View style={{ gap: 10 }}>
+          <H2>Snaps</H2>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10, paddingRight: 18 }} style={{ marginRight: -18 }}>
+            {snaps.slice(0, 30).map((sn) => (
+              <View key={sn.uri + sn.at} style={{ width: 120, height: 160, borderRadius: 16, overflow: "hidden", backgroundColor: t.surface }}>
+                <Image source={{ uri: sn.uri }} style={{ width: "100%", height: "100%" }} contentFit="cover" />
+                <Text style={{ position: "absolute", left: 8, bottom: 6, fontSize: 18 }}>{flag(sn.country)}</Text>
+                <Text style={{ position: "absolute", right: 8, bottom: 8, ...FONT.bodySemi, fontSize: 11, color: "#fff" }}>{sn.at.slice(5, 10).split("-").reverse().join("/")}</Text>
+              </View>
+            ))}
+          </ScrollView>
+        </View>
+      )}
 
       <H2>Continents</H2>
       <View style={{ gap: 10 }}>
@@ -118,6 +137,12 @@ export default function MyMap() {
               {existing && <Chip label="Remove" onPress={() => { removePlace(existing.id); setPicked(null); }} />}
             </Row>
             <Field label="Year you went (for streaks)" value={year} onChangeText={(v) => setYear(v.replace(/\D/g, "").slice(0, 4))} placeholder={existing?.start?.slice(0, 4) ?? String(new Date().getFullYear())} keyboardType="number-pad" />
+            <Button label="📸 Add a snap" kind="soft" small onPress={async () => {
+              const res = await ImagePicker.launchImageLibraryAsync({ mediaTypes: "images", quality: 0.6 });
+              if (res.canceled || !res.assets[0]) return;
+              const place = existing ?? { id: newId(), country: picked, status: "been" as PlaceStatus };
+              upsertPlace({ ...place, snaps: [...(place.snaps ?? []), { uri: res.assets[0].uri, at: new Date().toISOString() }] });
+            }} />
             <Row gap={10}>
               <Button label="Plan a trip" kind="soft" small onPress={() => { const c = picked; setPicked(null); router.push(`/trip/new?country=${c}`); }} />
               <Button label="Country guide" kind="ghost" small onPress={() => { const c = picked; setPicked(null); router.push(`/country/${c}`); }} />
