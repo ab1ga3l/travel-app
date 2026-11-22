@@ -50,7 +50,7 @@ export function Poster({ code, seedKey, region, title, pill, sub, height = 170, 
         {pill ? <Pill label={pill} /> : null}
       </View>
       <View style={{ gap: 4 }}>
-        <Text style={{ fontFamily: FONT.display, fontSize: 24, lineHeight: 26, letterSpacing: -0.8, color: "#f4f1ea" }}>{title}</Text>
+        <Text style={{ ...FONT.display, fontSize: 24, lineHeight: 26, letterSpacing: -0.8, color: "#f4f1ea" }}>{title}</Text>
         {sub}
       </View>
     </View>
@@ -60,7 +60,7 @@ export function Poster({ code, seedKey, region, title, pill, sub, height = 170, 
 export function Pill({ label }: { label: string }) {
   return (
     <View style={{ backgroundColor: "rgba(244,241,234,0.1)", borderWidth: 1, borderColor: "rgba(244,241,234,0.16)", borderRadius: 99, paddingVertical: 4, paddingHorizontal: 10 }}>
-      <Text style={{ fontFamily: FONT.bodyBold, fontSize: 11.5, color: "#f4f1ea" }}>{label}</Text>
+      <Text style={{ ...FONT.bodyBold, fontSize: 11.5, color: "#f4f1ea" }}>{label}</Text>
     </View>
   );
 }

@@ -45,13 +45,13 @@ export default function Ask() {
         </View>}
         renderItem={({ item }) => (
           <View style={{ alignSelf: item.role === "user" ? "flex-end" : "flex-start", maxWidth: "88%", backgroundColor: item.role === "user" ? t.brand : t.surface, borderRadius: 18, borderBottomRightRadius: item.role === "user" ? 6 : 18, borderBottomLeftRadius: item.role === "user" ? 18 : 6, padding: 12, borderWidth: item.role === "user" ? 0 : 1, borderColor: t.line }}>
-            <Text style={{ fontFamily: FONT.body, fontSize: 15, lineHeight: 21, color: item.role === "user" ? t.onBrand : t.ink }}>{item.content}</Text>
+            <Text style={{ ...FONT.body, fontSize: 15, lineHeight: 21, color: item.role === "user" ? t.onBrand : t.ink }}>{item.content}</Text>
           </View>
         )}
         ListFooterComponent={busy ? <Muted>{nick} is thinking…</Muted> : undefined} />
       <View style={{ flexDirection: "row", gap: 8, padding: 12, paddingBottom: insets.bottom + 12, borderTopWidth: 1, borderTopColor: t.line, backgroundColor: t.bg }}>
         <TextInput value={text} onChangeText={setText} placeholder={`Message ${nick}`} placeholderTextColor={t.muted} multiline maxLength={2000}
-          style={{ flex: 1, maxHeight: 120, backgroundColor: t.surface2, borderRadius: R.md, borderWidth: 1, borderColor: t.line, color: t.ink, fontFamily: FONT.body, fontSize: 15.5, paddingHorizontal: 14, paddingVertical: 10 }} />
+          style={{ flex: 1, maxHeight: 120, backgroundColor: t.surface2, borderRadius: R.md, borderWidth: 1, borderColor: t.line, color: t.ink, ...FONT.body, fontSize: 15.5, paddingHorizontal: 14, paddingVertical: 10 }} />
         <Button label="Send" disabled={!text.trim() || !apiReady} busy={busy} onPress={() => send(text)} style={{ alignSelf: "flex-end" }} />
       </View>
       <Muted style={{ fontSize: 11, textAlign: "center", paddingBottom: 4 }}>AI can make mistakes. Confirm visa rules on official sites.</Muted>

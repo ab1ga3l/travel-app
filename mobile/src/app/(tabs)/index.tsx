@@ -59,7 +59,7 @@ export default function Home() {
       <Between>
         <Eyebrow>Hey {profile.name.split(" ")[0] || "traveller"} {flag(profile.passport)}</Eyebrow>
         <Pressable onPress={() => { tap(); router.push("/profile"); }} hitSlop={10} style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: t.surface2, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: t.line }}>
-          <Text style={{ fontFamily: FONT.display, color: t.ink }}>{(profile.name || "?")[0].toUpperCase()}</Text>
+          <Text style={{ ...FONT.display, color: t.ink }}>{(profile.name || "?")[0].toUpperCase()}</Text>
         </Pressable>
       </Between>
       <H1>Where are we <Hi>going next?</Hi></H1>
@@ -70,7 +70,7 @@ export default function Home() {
       <View style={{ gap: 10 }}>
         <Between>
           <H2>Where you can go</H2>
-          <Muted style={{ fontSize: 13 }}><Text style={{ color: t.go, fontFamily: FONT.bodyBold }}>{lists.free.length + lists.voa.length}</Text> visa-free</Muted>
+          <Muted style={{ fontSize: 13 }}><Text style={{ color: t.go, ...FONT.bodyBold }}>{lists.free.length + lists.voa.length}</Text> visa-free</Muted>
         </Between>
         <Card style={{ padding: 10 }}>
           <WorldMap colors={colors} onPick={(c) => router.push(`/country/${c}`)} />

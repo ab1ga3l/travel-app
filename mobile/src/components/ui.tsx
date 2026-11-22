@@ -15,36 +15,35 @@ type TP = { children: ReactNode; style?: StyleProp<TextStyle>; numberOfLines?: n
 
 export function H1({ children, style }: TP) {
   const t = useTheme();
-  return <Text style={[{ fontFamily: FONT.display, fontSize: 34, lineHeight: 36, letterSpacing: -1.2, color: t.ink }, style]}>{children}</Text>;
+  return <Text style={[{ ...FONT.bodyBold, fontSize: 32, lineHeight: 38, letterSpacing: -0.6, color: t.ink }, style]}>{children}</Text>;
 }
 export function H2({ children, style }: TP) {
   const t = useTheme();
-  return <Text style={[{ fontFamily: FONT.displayBold, fontSize: 22, lineHeight: 26, letterSpacing: -0.6, color: t.ink }, style]}>{children}</Text>;
+  return <Text style={[{ ...FONT.bodyBold, fontSize: 22, lineHeight: 28, letterSpacing: -0.35, color: t.ink }, style]}>{children}</Text>;
 }
 export function H3({ children, style, numberOfLines }: TP) {
   const t = useTheme();
-  return <Text numberOfLines={numberOfLines} style={[{ fontFamily: FONT.displayBold, fontSize: 17, lineHeight: 21, letterSpacing: -0.3, color: t.ink }, style]}>{children}</Text>;
+  return <Text numberOfLines={numberOfLines} style={[{ ...FONT.bodySemi, fontSize: 17, lineHeight: 22, letterSpacing: -0.2, color: t.ink }, style]}>{children}</Text>;
 }
-/** Highlighted words inside a heading. */
+/** Words inside a heading. Kept plain: clean titles read better than coloured words. */
 export function Hi({ children }: { children: ReactNode }) {
-  const t = useTheme();
-  return <Text style={{ color: t.brandText }}>{children}</Text>;
+  return <>{children}</>;
 }
 export function Body({ children, style, numberOfLines }: TP) {
   const t = useTheme();
-  return <Text numberOfLines={numberOfLines} style={[{ fontFamily: FONT.body, fontSize: 15.5, lineHeight: 22, color: t.ink }, style]}>{children}</Text>;
+  return <Text numberOfLines={numberOfLines} style={[{ ...FONT.body, fontSize: 16, lineHeight: 22, color: t.ink }, style]}>{children}</Text>;
 }
 export function Muted({ children, style, numberOfLines }: TP) {
   const t = useTheme();
-  return <Text numberOfLines={numberOfLines} style={[{ fontFamily: FONT.body, fontSize: 14, lineHeight: 20, color: t.muted }, style]}>{children}</Text>;
+  return <Text numberOfLines={numberOfLines} style={[{ ...FONT.body, fontSize: 15, lineHeight: 21, color: t.muted }, style]}>{children}</Text>;
 }
 export function Strong({ children, style, numberOfLines }: TP) {
   const t = useTheme();
-  return <Text numberOfLines={numberOfLines} style={[{ fontFamily: FONT.bodyBold, fontSize: 15, color: t.ink }, style]}>{children}</Text>;
+  return <Text numberOfLines={numberOfLines} style={[{ ...FONT.bodyBold, fontSize: 15, color: t.ink }, style]}>{children}</Text>;
 }
 export function Eyebrow({ children, style }: TP) {
   const t = useTheme();
-  return <Text style={[{ fontFamily: FONT.mono, fontSize: 11, letterSpacing: 1.6, textTransform: "uppercase", color: t.brandText }, style]}>{children}</Text>;
+  return <Text style={[{ ...FONT.bodySemi, fontSize: 15, color: t.muted }, style]}>{children}</Text>;
 }
 
 /** A scrolling screen with the right padding for the notch and tab bar. */
@@ -77,7 +76,7 @@ export function Button({ label, onPress, kind = "go", disabled, busy, small, sty
   return (
     <Pressable accessibilityRole="button" disabled={disabled || busy} onPress={() => { tap(); onPress?.(); }}
       style={({ pressed }) => [{ backgroundColor: bg, borderColor: border, borderWidth: 1, borderRadius: R.pill, paddingVertical: small ? 9 : 14, paddingHorizontal: small ? 14 : 22, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, opacity: disabled ? 0.45 : pressed ? 0.85 : 1, alignSelf: "flex-start" }, style]}>
-      {busy ? <ActivityIndicator color={fg} /> : <Text style={{ color: fg, fontFamily: FONT.bodyBold, fontSize: small ? 13.5 : 15.5 }}>{icon ? `${icon}  ` : ""}{label}</Text>}
+      {busy ? <ActivityIndicator color={fg} /> : <Text style={{ color: fg, ...FONT.bodyBold, fontSize: small ? 13.5 : 15.5 }}>{icon ? `${icon}  ` : ""}{label}</Text>}
     </Pressable>
   );
 }
@@ -87,7 +86,7 @@ export function Chip({ label, on, onPress, style }: { label: string; on?: boolea
   return (
     <Pressable accessibilityRole="button" accessibilityState={{ selected: !!on }} onPress={() => { tap(); onPress?.(); }}
       style={[{ borderRadius: R.pill, borderWidth: 1, borderColor: on ? t.ink : t.line, backgroundColor: on ? t.ink : t.surface, paddingVertical: 9, paddingHorizontal: 14 }, style]}>
-      <Text style={{ fontFamily: FONT.bodySemi, fontSize: 13.5, color: on ? t.bg : t.ink }}>{label}</Text>
+      <Text style={{ ...FONT.bodySemi, fontSize: 13.5, color: on ? t.bg : t.ink }}>{label}</Text>
     </Pressable>
   );
 }
@@ -98,7 +97,7 @@ export function Badge({ label, t: kind = "unknown", onDark }: { label: string; t
   const t = onDark ? PALETTES.dark : theme;
   return (
     <View style={{ backgroundColor: toneBg(t, kind), borderRadius: R.pill, paddingVertical: 4, paddingHorizontal: 10, alignSelf: "flex-start" }}>
-      <Text style={{ color: tone(t, kind), fontFamily: FONT.bodyBold, fontSize: 12 }}>{label}</Text>
+      <Text style={{ color: tone(t, kind), ...FONT.bodyBold, fontSize: 12 }}>{label}</Text>
     </View>
   );
 }
@@ -125,13 +124,13 @@ export function Field({ label, style, ...props }: TextInputProps & { label?: str
     <View style={{ gap: 6, flexGrow: 1, flexShrink: 1, minWidth: 110 }}>
       {label ? <Label>{label}</Label> : null}
       <TextInput placeholderTextColor={t.muted} {...props}
-        style={[{ backgroundColor: t.surface2, borderRadius: R.sm, borderWidth: 1, borderColor: t.line, color: t.ink, fontFamily: FONT.body, fontSize: 16, paddingHorizontal: 14, paddingVertical: 12 }, style as TextStyle]} />
+        style={[{ backgroundColor: t.surface2, borderRadius: R.sm, borderWidth: 1, borderColor: t.line, color: t.ink, ...FONT.body, fontSize: 16, paddingHorizontal: 14, paddingVertical: 12, outlineWidth: 0 }, style as TextStyle]} />
     </View>
   );
 }
 export function Label({ children }: { children: ReactNode }) {
   const t = useTheme();
-  return <Text style={{ fontFamily: FONT.mono, fontSize: 11, letterSpacing: 1.2, textTransform: "uppercase", color: t.muted }}>{children}</Text>;
+  return <Text style={{ ...FONT.bodyMedium, fontSize: 14, color: t.muted }}>{children}</Text>;
 }
 
 /** A big tappable tile used in pickers (vibes, styles). */
@@ -141,8 +140,8 @@ export function Tile({ emoji, label, hint, on, onPress, style }: { emoji: string
     <Pressable accessibilityRole="button" accessibilityState={{ selected: !!on }} onPress={() => { tap(); onPress?.(); }}
       style={({ pressed }) => [{ borderRadius: 18, borderWidth: 1.5, borderColor: on ? t.brandText : t.line, backgroundColor: on ? withAlpha(t.brand, 0.12) : t.surface, padding: 12, gap: 4, alignItems: "center", justifyContent: "center", transform: [{ scale: pressed ? 0.97 : 1 }] }, style]}>
       <Text style={{ fontSize: 26 }}>{emoji}</Text>
-      <Text style={{ fontFamily: FONT.bodyBold, fontSize: 12.5, lineHeight: 16, color: t.ink, textAlign: "center" }}>{label}</Text>
-      {hint ? <Text style={{ fontFamily: FONT.body, fontSize: 11.5, color: t.muted, textAlign: "center" }}>{hint}</Text> : null}
+      <Text style={{ ...FONT.bodyBold, fontSize: 12.5, lineHeight: 16, color: t.ink, textAlign: "center" }}>{label}</Text>
+      {hint ? <Text style={{ ...FONT.body, fontSize: 11.5, color: t.muted, textAlign: "center" }}>{hint}</Text> : null}
     </Pressable>
   );
 }
@@ -151,8 +150,8 @@ export function Stat({ value, label, color, onPress }: { value: string | number;
   const t = useTheme();
   return (
     <Card onPress={onPress} style={{ flex: 1, alignSelf: "stretch", padding: 14, gap: 2 }}>
-      <Text style={{ fontFamily: FONT.display, fontSize: 26, color: color ?? t.ink, letterSpacing: -0.8 }}>{value}</Text>
-      <Text style={{ fontFamily: FONT.body, fontSize: 12.5, lineHeight: 16, color: t.muted }}>{label}</Text>
+      <Text style={{ ...FONT.display, fontSize: 26, color: color ?? t.ink, letterSpacing: -0.8 }}>{value}</Text>
+      <Text style={{ ...FONT.body, fontSize: 12.5, lineHeight: 16, color: t.muted }}>{label}</Text>
     </Card>
   );
 }
@@ -173,7 +172,7 @@ export function Note({ children }: { children: ReactNode }) {
   const t = useTheme();
   return (
     <View style={{ backgroundColor: withAlpha(t.ready, 0.12), borderColor: withAlpha(t.ready, 0.3), borderWidth: 1, borderRadius: R.sm, padding: 12 }}>
-      <Text style={{ fontFamily: FONT.body, fontSize: 14, lineHeight: 20, color: t.ink }}>{children}</Text>
+      <Text style={{ ...FONT.body, fontSize: 14, lineHeight: 20, color: t.ink }}>{children}</Text>
     </View>
   );
 }
@@ -186,7 +185,7 @@ export function Segments<T extends string>({ items, value, onChange }: { items: 
       {items.map(([k, l]) => (
         <Pressable key={k} accessibilityRole="tab" accessibilityState={{ selected: value === k }} onPress={() => { tap(); onChange(k); }}
           style={{ borderRadius: R.pill, borderWidth: 1, borderColor: value === k ? t.ink : t.line, backgroundColor: value === k ? t.ink : t.surface, paddingVertical: 9, paddingHorizontal: 15 }}>
-          <Text style={{ fontFamily: FONT.bodyBold, fontSize: 13.5, color: value === k ? t.bg : t.muted }}>{l}</Text>
+          <Text style={{ ...FONT.bodyBold, fontSize: 13.5, color: value === k ? t.bg : t.muted }}>{l}</Text>
         </Pressable>
       ))}
     </ScrollView>

@@ -93,7 +93,7 @@ export function tripFromText(text: string, profile: Profile, ownerUserId?: strin
   const c = COUNTRIES.find((x) => x.code === a.country);
   const days = tripDays(a);
   const brief: TripBrief = {
-    summary: `A ${days}-day starter plan with places that fit your vibe. Aviora can fill in times and costs when she's back online.`,
+    summary: `A ${days}-day starter plan with places that fit your vibe. Add, move or remove anything; it's yours to shape.`,
     budget: a.budgetPerPerson > 0 ? [{ label: "Your budget", amount: a.budgetPerPerson }] : [],
     tips: c ? [`Typical spend in ${c.name}: about $${c.dailyBudget[1]} a day per person for a comfortable trip.`, c.moneyTip] : [], packing: [], by: "quick",
   };

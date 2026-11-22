@@ -32,7 +32,7 @@ const Body = z.object({
 
 export async function POST(req: Request) {
   if (!process.env.ANTHROPIC_API_KEY) {
-    return NextResponse.json({ error: `${APP.assistant} isn't switched on yet. Add ANTHROPIC_API_KEY to the environment.` }, { status: 503 });
+    return NextResponse.json({ error: `${APP.assistant} is getting ready and will be able to chat very soon. In the meantime, try Explore and the Visa tab.` }, { status: 503 });
   }
   const parsed = Body.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: "Please send a question." }, { status: 400 });

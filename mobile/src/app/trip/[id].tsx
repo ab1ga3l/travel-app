@@ -52,7 +52,7 @@ export default function TripScreen() {
     <Screen header padBottom={60}>
       <Stack.Screen options={{ title: trip.name }} />
       <Poster code={trip.country} seedKey={trip.country + trip.id.slice(0, 4)} region={countryByCode(trip.country)?.region ?? "africa"} title={trip.name} pill={tripPill(trip)} height={190}
-        sub={<Text style={{ fontFamily: FONT.bodyMedium, fontSize: 13.5, color: "rgba(244,241,234,0.85)" }}>{nameOf(trip.country)}{trip.start ? ` · ${trip.start}${trip.end ? ` → ${trip.end}` : ""}` : ""}{occ && occ.id !== "none" ? ` · ${occ.emoji} ${occ.label}` : ""}</Text>} />
+        sub={<Text style={{ ...FONT.bodyMedium, fontSize: 13.5, color: "rgba(244,241,234,0.85)" }}>{nameOf(trip.country)}{trip.start ? ` · ${trip.start}${trip.end ? ` → ${trip.end}` : ""}` : ""}{occ && occ.id !== "none" ? ` · ${occ.emoji} ${occ.label}` : ""}</Text>} />
       <Row gap={10}>
         <Stat value={trip.members.length} label="in the crew" />
         <Stat value={`${readyPct}%`} label="ready to fly" />

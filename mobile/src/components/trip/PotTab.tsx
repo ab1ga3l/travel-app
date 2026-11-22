@@ -39,8 +39,8 @@ export function PotTab({ trip, me, canManage, update }: TabProps) {
   return (
     <View style={{ gap: 14 }}>
       <Card glow style={{ gap: 10 }}>
-        <Between><Muted style={{ fontFamily: FONT.mono, fontSize: 11, letterSpacing: 1.4 }}>GROUP POT</Muted><Badge label={`${pct}% in`} t="free" /></Between>
-        <Text style={{ fontFamily: FONT.display, fontSize: 32, color: t.ink, letterSpacing: -1 }}>{money(trip, raised)}</Text>
+        <Between><Muted style={{ ...FONT.mono, fontSize: 11, letterSpacing: 1.4 }}>GROUP POT</Muted><Badge label={`${pct}% in`} t="free" /></Between>
+        <Text style={{ ...FONT.display, fontSize: 32, color: t.ink, letterSpacing: -1 }}>{money(trip, raised)}</Text>
         <Muted>of {money(trip, trip.pot.target)} · {money(trip, share)} each</Muted>
         <Progress value={pct} />
         {trip.pot.payTo ? <Body>Send your share to <Strong>{trip.pot.payTo}</Strong>{trip.pot.payNote ? ` · ${trip.pot.payNote}` : ""}</Body> : null}

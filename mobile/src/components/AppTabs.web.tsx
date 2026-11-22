@@ -9,8 +9,8 @@ function TabButton({ isFocused, ico, label, ref: _ref, ...props }: TabTriggerSlo
   const t = useTheme();
   return (
     <Pressable {...props} style={{ flex: 1, alignItems: "center", gap: 2, paddingVertical: 6 }}>
-      <Text style={{ fontSize: 20, opacity: isFocused ? 1 : 0.6 }}>{ico}</Text>
-      <Text style={{ fontFamily: isFocused ? FONT.bodyBold : FONT.bodySemi, fontSize: 11, color: isFocused ? t.ink : t.muted }}>{label}</Text>
+      <Text style={{ fontSize: 20, color: t.ink, opacity: isFocused ? 1 : 0.6 }}>{ico}</Text>
+      <Text style={{ ...(isFocused ? FONT.bodyBold : FONT.bodySemi), fontSize: 11, color: isFocused ? t.ink : t.muted }}>{label}</Text>
     </Pressable>
   );
 }

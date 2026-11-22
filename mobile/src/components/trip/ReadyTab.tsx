@@ -32,9 +32,9 @@ export function ReadyTab({ trip, update }: TabProps) {
               return (
                 <Pressable key={i.id} onPress={() => { tap(); toggle(m.id, i.id); }} style={{ flexDirection: "row", gap: 12, alignItems: "center", paddingVertical: 4 }}>
                   <View style={{ width: 22, height: 22, borderRadius: 7, borderWidth: 1.5, borderColor: on ? t.go : t.lineStrong, backgroundColor: on ? t.go : "transparent", alignItems: "center", justifyContent: "center" }}>
-                    {on && <Text style={{ color: t.onBrand, fontFamily: FONT.bodyBold, fontSize: 13 }}>✓</Text>}
+                    {on && <Text style={{ color: t.onBrand, ...FONT.bodyBold, fontSize: 13 }}>✓</Text>}
                   </View>
-                  <Text style={{ flex: 1, fontFamily: FONT.body, fontSize: 14.5, color: on ? t.muted : t.ink, textDecorationLine: on ? "line-through" : "none" }}>{i.label}</Text>
+                  <Text style={{ flex: 1, ...FONT.body, fontSize: 14.5, color: on ? t.muted : t.ink, textDecorationLine: on ? "line-through" : "none" }}>{i.label}</Text>
                 </Pressable>
               );
             })}

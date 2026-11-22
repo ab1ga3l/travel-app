@@ -46,17 +46,21 @@ export function useTheme(): Palette & { scheme: "dark" | "light" } {
   return { ...PALETTES[s], scheme: s };
 }
 
-// In the browser preview, flags come from the Twemoji flag font (Windows has no flag emoji).
-// Phones show their own emoji, so this only applies on the web.
-const F = (name: string) => (Platform.OS === "web" ? `"Twemoji Country Flags", ${name}` : name);
+// The phone's own font, like Been, Limbo and most iOS apps: SF Pro on iPhone, Roboto on Android.
+// Nothing to download, so text shows instantly. In the browser the device font is used, with the
+// Twemoji flag font first so flags show on Windows (it only covers flag characters).
+const WEB_STACK = '"Twemoji Country Flags", -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif';
+const family = Platform.OS === "web" ? WEB_STACK : undefined;
+type W = "400" | "500" | "600" | "700" | "800";
+const f = (fontWeight: W) => ({ fontFamily: family, fontWeight });
 export const FONT = {
-  display: F("BricolageGrotesque_800ExtraBold"),
-  displayBold: F("BricolageGrotesque_700Bold"),
-  body: F("DMSans_400Regular"),
-  bodyMedium: F("DMSans_500Medium"),
-  bodySemi: F("DMSans_600SemiBold"),
-  bodyBold: F("DMSans_700Bold"),
-  mono: "JetBrainsMono_600SemiBold",
+  display: f("800"),
+  displayBold: f("700"),
+  body: f("400"),
+  bodyMedium: f("500"),
+  bodySemi: f("600"),
+  bodyBold: f("700"),
+  mono: f("600"),
 };
 
 export const R = { sm: 14, md: 20, lg: 28, pill: 999 };

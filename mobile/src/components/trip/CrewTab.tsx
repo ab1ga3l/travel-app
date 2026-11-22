@@ -31,10 +31,10 @@ export function CrewTab({ trip, me, canManage, update }: TabProps) {
   return (
     <View style={{ gap: 14 }}>
       <Card glow style={{ gap: 12, alignItems: "center" }}>
-        <Muted style={{ fontFamily: FONT.mono, fontSize: 11, letterSpacing: 1.4 }}>INVITE YOUR PEOPLE</Muted>
+        <Muted style={{ ...FONT.mono, fontSize: 11, letterSpacing: 1.4 }}>INVITE YOUR PEOPLE</Muted>
         <Pressable onPress={async () => { tap(); await Clipboard.setStringAsync(trip.code); setCopied(true); setTimeout(() => setCopied(false), 1500); }}
           style={{ borderWidth: 1.5, borderStyle: "dashed", borderColor: t.brandText, borderRadius: R.md, paddingVertical: 12, paddingHorizontal: 22 }}>
-          <Text style={{ fontFamily: FONT.mono, fontSize: 30, letterSpacing: 8, color: t.brandText }}>{trip.code}</Text>
+          <Text style={{ ...FONT.mono, fontSize: 30, letterSpacing: 8, color: t.brandText }}>{trip.code}</Text>
         </Pressable>
         <Muted>{copied ? "Copied!" : "Tap to copy"}</Muted>
         <Row gap={10}>

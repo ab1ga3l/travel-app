@@ -16,7 +16,7 @@ export function Avatars({ names, size = 30 }: { names: string[]; size?: number }
     <Row gap={0}>
       {names.slice(0, 5).map((n, i) => (
         <View key={i} style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: t.crew, alignItems: "center", justifyContent: "center", borderWidth: 2, borderColor: t.surface, marginLeft: i ? -8 : 0 }}>
-          <Text style={{ fontFamily: FONT.display, fontSize: size * 0.36, color: "#0d0d0f" }}>{initials(n)}</Text>
+          <Text style={{ ...FONT.display, fontSize: size * 0.36, color: "#0d0d0f" }}>{initials(n)}</Text>
         </View>
       ))}
     </Row>

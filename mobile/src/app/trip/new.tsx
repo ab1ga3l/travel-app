@@ -2,8 +2,10 @@
 // "Fill it in myself" stays as a quiet option for people who know exactly what they want.
 import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
-import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { CountryPicker } from "@/components/CountryPicker";
+import { Icon } from "@/components/Icon";
+import { ActionRow } from "@/components/ActionRow";
 import { DateField } from "@/components/DateField";
 import { Button, Card, Eyebrow, Field, H1, Hi, Label, Muted, Row, Screen, tap } from "@/components/ui";
 import { useApp } from "@/lib/store";
@@ -16,10 +18,12 @@ import { nameOf } from "@/shared/world";
 import { FONT, R, useTheme } from "@/theme";
 
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
-const EXAMPLES = [
-  "My 25th birthday in Zanzibar with 4 girls in February. Beach, boat parties and good food, about KES 80,000 each.",
-  "A cheap solo week somewhere visa-free in East Africa next month. I love hiking and coffee.",
-  "Honeymoon for 7 nights in May, somewhere romantic with a pool villa, budget $3,000 each.",
+const IDEAS: [string, string][] = [
+  ["Birthday in Zanzibar", "My birthday in Zanzibar with 4 friends in February. Beach, boat parties and good food."],
+  ["Solo week, visa-free", "A cheap solo week somewhere visa-free in Africa next month. I love hiking and coffee."],
+  ["Honeymoon by the sea", "Honeymoon for 7 nights in May, somewhere romantic by the sea with a pool villa."],
+  ["Girls' trip to Cape Town", "Girls' trip to Cape Town for 5 days in March: wine, beaches, brunch and nightlife."],
+  ["December in Accra", "Detty December in Accra with friends: concerts, beach parties and jollof."],
 ];
 
 export default function NewTrip() {
@@ -50,7 +54,7 @@ export default function NewTrip() {
     }
     if (!trip) trip = tripFromText(text, profile, session?.user.id);
     setBusy(false);
-    if (!trip) { setMsg("Aviora is offline right now and couldn't spot a destination. Add a country or city, e.g. \"Zanzibar\"."); return; }
+    if (!trip) { setMsg("Add where you want to go, like a country or city (e.g. \"Zanzibar\"), and try again."); return; }
     await saveTrip(trip);
     router.replace(`/trip/${trip.id}`);
   };
@@ -84,35 +88,52 @@ export default function NewTrip() {
     );
   }
 
+  const canSend = text.trim().length >= 10 && !busy;
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
       <Screen header padBottom={60}>
-        <Eyebrow>New trip</Eyebrow>
-        <H1>Tell {APP.assistant} about <Hi>your trip.</Hi></H1>
-        <Muted>Where, when, who&apos;s coming, the occasion and your budget, in your own words. {APP.assistant} builds the whole trip: every day, costs, a budget, tips and what to pack.</Muted>
-        <Card glow style={{ gap: 12 }}>
+        <View style={{ gap: 6 }}>
+          <H1>Where to?</H1>
+          <Muted>Describe your trip and {APP.assistant} plans it: every day, costs and what to pack.</Muted>
+        </View>
+
+        {/* Composer: the card is the text box, with a send button inside */}
+        <View style={{ backgroundColor: t.surface, borderRadius: 24, borderWidth: 1, borderColor: busy ? t.brandText : t.line, padding: 16, gap: 10 }}>
           <TextInput multiline value={text} onChangeText={setText} autoFocus maxLength={2000} editable={!busy}
-            placeholder="e.g. My 25th birthday in Zanzibar with 4 girls in February. Beach, boat parties and good food, about KES 80,000 each."
+            placeholder="A birthday in Zanzibar with 4 friends in February, about KES 80,000 each…"
             placeholderTextColor={t.muted}
-            style={{ minHeight: 150, textAlignVertical: "top", backgroundColor: t.surface2, borderRadius: R.sm, borderWidth: 1, borderColor: t.line, color: t.ink, fontFamily: FONT.body, fontSize: 16, lineHeight: 23, padding: 14 }} />
-          <Button label={busy ? `${APP.assistant} is building your trip…` : "✨ Build my trip"} onPress={build} disabled={busy} style={{ alignSelf: "stretch" }} />
-          {busy && <Row gap={10} style={{ justifyContent: "center" }}><ActivityIndicator color={t.brandText} /><Muted>Planning days, costs and tips. This takes about 20 seconds.</Muted></Row>}
-          {msg ? <Muted>{msg}</Muted> : null}
-        </Card>
-        {!text && (
-          <View style={{ gap: 8 }}>
-            <Label>Need an idea? Tap one</Label>
-            {EXAMPLES.map((e) => (
-              <Pressable key={e} onPress={() => { tap(); setText(e); }} style={{ borderRadius: R.sm, borderWidth: 1, borderColor: t.line, backgroundColor: t.surface, padding: 12 }}>
-                <Text style={{ fontFamily: FONT.body, fontSize: 14, lineHeight: 20, color: t.ink }}>{e}</Text>
-              </Pressable>
-            ))}
+            style={{ minHeight: 120, textAlignVertical: "top", color: t.ink, ...FONT.body, fontSize: 17, lineHeight: 24, padding: 0, outlineWidth: 0 }} />
+          <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+              <Icon name="sparkle" color={t.brandText} size={16} />
+              <Text style={{ ...FONT.bodyMedium, fontSize: 13, color: t.muted }}>{busy ? `${APP.assistant} is planning your trip…` : APP.assistant}</Text>
+            </View>
+            <Pressable accessibilityRole="button" accessibilityLabel="Build my trip" disabled={!canSend} onPress={() => { tap(); build(); }}
+              style={({ pressed }) => ({ width: 44, height: 44, borderRadius: 22, backgroundColor: canSend ? t.brand : t.surface2, alignItems: "center", justifyContent: "center", transform: [{ scale: pressed ? 0.92 : 1 }] })}>
+              {busy ? <ActivityIndicator color={t.onBrand} /> : <Icon name="arrow" color={canSend ? t.onBrand : t.muted} size={20} />}
+            </Pressable>
+          </View>
+        </View>
+        {msg ? <Text style={{ ...FONT.body, fontSize: 14, color: t.stop }}>{msg}</Text> : null}
+
+        {!text && !busy && (
+          <View style={{ gap: 10 }}>
+            <Text style={{ ...FONT.bodySemi, fontSize: 15, color: t.muted }}>Ideas</Text>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingRight: 18 }} style={{ marginRight: -18 }}>
+              {IDEAS.map(([label, full]) => (
+                <Pressable key={label} onPress={() => { tap(); setText(full); }} style={{ borderRadius: 999, borderWidth: 1, borderColor: t.line, backgroundColor: t.surface, paddingVertical: 10, paddingHorizontal: 14 }}>
+                  <Text style={{ ...FONT.bodyMedium, fontSize: 14, color: t.ink }}>{label}</Text>
+                </Pressable>
+              ))}
+            </ScrollView>
           </View>
         )}
-        <Row gap={10}>
-          <Button label="🔑 Join a friend's trip" kind="ghost" small onPress={() => router.replace("/join")} />
-          <Button label="Fill it in myself" kind="ghost" small onPress={() => setManual(true)} />
-        </Row>
+
+        <View style={{ gap: 10, marginTop: 6 }}>
+          <ActionRow icon="key" title="Join a friend's trip" sub="Use the code they sent you" onPress={() => router.replace("/join")} />
+          <ActionRow icon="edit" title="Fill it in myself" sub="Pick the place, dates and budget" onPress={() => setManual(true)} />
+          <ActionRow icon="home" title="Back to home" sub="See where your passport can take you" onPress={() => (router.canDismiss() ? router.dismissAll() : router.replace("/"))} />
+        </View>
       </Screen>
     </KeyboardAvoidingView>
   );

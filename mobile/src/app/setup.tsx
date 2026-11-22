@@ -1,10 +1,12 @@
-// Step 3: about you → your vibe → how you travel → your assistant.
+// After sign-in and the intro: about you → your vibe → "You're all set" with three ways to start.
 import { router } from "expo-router";
 import { useState } from "react";
 import { KeyboardAvoidingView, Platform, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { CountryPicker } from "@/components/CountryPicker";
 import { CurrencyPicker } from "@/components/CurrencyPicker";
+import { ActionRow } from "@/components/ActionRow";
+import { Icon } from "@/components/Icon";
 import { Button, Chip, Eyebrow, Field, H1, Hi, Label, Muted, Progress, Row, Screen, Tile } from "@/components/ui";
 import { currencyOf } from "@/shared/geo";
 import { VIBE_PICKS, fromPicks } from "@/shared/site";
@@ -12,7 +14,7 @@ import { flag, nameOf } from "@/shared/world";
 import { useApp, type Profile } from "@/lib/store";
 import { useTheme } from "@/theme";
 
-const STEPS = ["About you", "Your vibe", "How you travel"];
+const STEPS = ["About you", "Your vibe", "All set"];
 
 export default function Setup() {
   const t = useTheme();
@@ -27,16 +29,20 @@ export default function Setup() {
   const can = step === 0 ? p.name.trim().length > 0 : step === 1 ? picks.length > 0 : true;
   const toggle = (id: string) => setP({ ...p, picks: picks.includes(id) ? picks.filter((x) => x !== id) : [...picks, id] });
 
-  const finish = () => {
+  // Saving the profile opens the app on Home. Then, if they picked a next step, open it on top.
+  const finish = (next?: "/trip/new" | "/join") => {
     saveProfile({ ...p, ...fromPicks(picks), home, currency, onboarded: true, assistantNickname: undefined });
-    setTimeout(() => router.push("/trip/new"), 50);
+    setTimeout(() => {
+      router.replace("/");
+      if (next) setTimeout(() => router.push(next), 450);
+    }, 0);
   };
 
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
       <Screen padBottom={130}>
         <View style={{ gap: 10 }}>
-          <Eyebrow>Step {step + 1} of {STEPS.length} · {STEPS[step]}</Eyebrow>
+          <Eyebrow>Step {step + 1} of {STEPS.length}</Eyebrow>
           <Progress value={((step + 1) / STEPS.length) * 100} />
         </View>
 
@@ -70,30 +76,24 @@ export default function Setup() {
 
         {step === 2 && (
           <View style={{ gap: 18 }}>
-            <H1>How do you like to <Hi>travel?</Hi></H1>
-            <Group label="Budget" value={p.budget} onChange={(budget) => setP({ ...p, budget: budget as Profile["budget"] })} options={[["backpacker", "🎒", "Backpacker"], ["comfy", "🛋️", "Comfy"], ["treat", "🥂", "Treat myself"]]} />
-            <Group label="Usually with" value={p.company} onChange={(company) => setP({ ...p, company: company as Profile["company"] })} options={[["solo", "🧍🏾", "Solo"], ["couple", "💑", "Partner"], ["friends", "👯", "Friends"], ["family", "👨‍👩‍👧", "Family"]]} />
-            <Group label="Pace" value={p.pace} onChange={(pace) => setP({ ...p, pace: pace as Profile["pace"] })} options={[["slow", "🐢", "Slow"], ["balanced", "⚖️", "Balanced"], ["packed", "⚡", "Pack it in"]]} />
+            <View style={{ width: 64, height: 64, borderRadius: 32, backgroundColor: t.brand, alignItems: "center", justifyContent: "center" }}>
+              <Icon name="check" color={t.onBrand} size={32} />
+            </View>
+            <H1>You&apos;re all set, {p.name.trim().split(" ")[0] || "traveller"}</H1>
+            <Muted>What would you like to do first?</Muted>
+            <View style={{ gap: 10 }}>
+              <ActionRow icon="sparkle" title="Plan a trip" sub="Describe it and Aviora builds it" primary onPress={() => finish("/trip/new")} />
+              <ActionRow icon="key" title="Join a friend's trip" sub="Use the code they sent you" onPress={() => finish("/join")} />
+              <ActionRow icon="home" title="Go to home" sub="See where your passport can take you" onPress={() => finish()} />
+            </View>
           </View>
         )}
-
       </Screen>
 
       <View style={{ position: "absolute", left: 0, right: 0, bottom: 0, flexDirection: "row", justifyContent: "space-between", paddingHorizontal: 18, paddingTop: 12, paddingBottom: insets.bottom + 14, backgroundColor: t.glass, borderTopWidth: 1, borderTopColor: t.line }}>
         <Button label="Back" kind="ghost" disabled={step === 0} onPress={() => setStep(step - 1)} />
-        {step < STEPS.length - 1 ? <Button label="Continue" disabled={!can} onPress={() => setStep(step + 1)} /> : <Button label="Plan my first trip →" onPress={finish} />}
+        {step < STEPS.length - 1 ? <Button label="Continue" disabled={!can} onPress={() => setStep(step + 1)} /> : <View />}
       </View>
     </KeyboardAvoidingView>
-  );
-}
-
-function Group({ label, value, options, onChange }: { label: string; value: string; options: [string, string, string][]; onChange: (v: string) => void }) {
-  return (
-    <View style={{ gap: 8 }}>
-      <Label>{label}</Label>
-      <View style={{ flexDirection: "row", gap: 8 }}>
-        {options.map(([v, e, l]) => <Tile key={v} emoji={e} label={l} on={value === v} onPress={() => onChange(v)} style={{ flex: 1, minHeight: 84 }} />)}
-      </View>
-    </View>
   );
 }

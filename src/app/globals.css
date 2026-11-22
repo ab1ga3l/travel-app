@@ -5,7 +5,7 @@
      green  = go (visa-free, paid, safe)
      amber  = get ready first (eVisa, pending)
      red    = stop (visa needed, unpaid, SOS)
-   Type: Bricolage Grotesque (headings), DM Sans (body), JetBrains Mono (labels).
+   Type: the device's own font (SF Pro on Apple, Segoe UI on Windows, Roboto on Android).
    Flags use the Twemoji flag font on Windows, which has no flag emoji.
    ============================================================ */
 @font-face {
@@ -37,9 +37,9 @@
   --grad-sun: linear-gradient(120deg, #8b1e3f 0%, #b02a52 100%);
   --glow: rgba(176, 42, 82, 0.5);
   --grad-night: radial-gradient(1100px 560px at 85% -10%, rgba(139, 30, 63, 0.22), transparent 60%), #000000;
-  --display: "Twemoji Country Flags", "Bricolage Grotesque", "Avenir Next", "Segoe UI", system-ui, sans-serif;
-  --body: "Twemoji Country Flags", "DM Sans", "Segoe UI", system-ui, -apple-system, sans-serif;
-  --mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
+  --display: "Twemoji Country Flags", -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --body: "Twemoji Country Flags", -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
   --r: 20px;
   --r-sm: 14px;
   --shadow: 0 24px 60px -30px rgba(0, 0, 0, 0.9);
@@ -65,7 +65,7 @@ a { color: inherit; text-decoration: none; }
 img { max-width: 100%; }
 button, input, select, textarea { font: inherit; color: inherit; }
 h1, h2, h3, h4 { font-family: var(--display); margin: 0; line-height: 1.1; letter-spacing: -0.02em; text-wrap: balance; }
-h1 { font-size: clamp(2rem, 5.4vw, 3.6rem); font-weight: 800; letter-spacing: -0.035em; }
+h1 { font-size: clamp(1.9rem, 5vw, 3.2rem); font-weight: 700; letter-spacing: -0.025em; }
 h2 { font-size: clamp(1.3rem, 2.6vw, 1.8rem); font-weight: 700; letter-spacing: -0.025em; }
 h3 { font-size: 1.08rem; font-weight: 700; letter-spacing: -0.015em; }
 p { margin: 0; }
@@ -99,7 +99,7 @@ p { margin: 0; }
 }
 
 /* ---------- primitives ---------- */
-.eyebrow { font-family: var(--mono); font-size: 0.72rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--brand-text); font-weight: 600; }
+.eyebrow { font-family: var(--body); font-size: 0.95rem; font-weight: 600; color: var(--muted); }
 .muted { color: var(--muted); }
 .stack { display: grid; gap: 14px; }
 .stack-lg { display: grid; gap: 28px; }
@@ -169,7 +169,7 @@ textarea { min-height: 100px; resize: vertical; }
 .hero::after { content: ""; position: absolute; inset: auto -10% -60% 40%; height: 120%; background: radial-gradient(closest-side, rgba(139, 30, 63, 0.3), transparent); z-index: -1; }
 .hero-grid { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 32px; align-items: center; }
 @media (max-width: 900px) { .hero-grid { grid-template-columns: 1fr; } }
-.gradient-text { color: var(--brand-text); }
+.gradient-text { color: inherit; }
 
 /* ---------- posters (country art) ---------- */
 .poster { position: relative; border-radius: var(--r); overflow: hidden; min-height: 190px; padding: 16px; display: flex; flex-direction: column; justify-content: space-between; color: #f4f1ea; isolation: isolate; background: #0f0f12; }

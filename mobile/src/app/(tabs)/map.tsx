@@ -71,7 +71,7 @@ export default function MyMap() {
       <View style={{ gap: 10 }}>
         {conts.map((c) => (
           <View key={c.name} style={{ gap: 6 }}>
-            <Between><Text style={{ fontFamily: FONT.bodySemi, color: t.ink }}>{c.name}</Text><Muted>{c.n}/{c.of}</Muted></Between>
+            <Between><Text style={{ ...FONT.bodySemi, color: t.ink }}>{c.name}</Text><Muted>{c.n}/{c.of}</Muted></Between>
             <Progress value={(c.n / c.of) * 100} />
           </View>
         ))}
@@ -87,8 +87,8 @@ export default function MyMap() {
               return (
                 <View key={c} style={{ width: "30%", aspectRatio: 1, borderRadius: 18, borderWidth: 2, borderStyle: "dashed", borderColor: col, alignItems: "center", justifyContent: "center", transform: [{ rotate: `${((i * 37) % 13) - 6}deg` }] }}>
                   <Text style={{ fontSize: 22 }}>{flag(c)}</Text>
-                  <Text style={{ fontFamily: FONT.display, fontSize: 20, color: col }}>{c}</Text>
-                  <Text style={{ fontFamily: FONT.mono, fontSize: 9, color: col }}>{p?.start?.slice(0, 4) ?? "ARRIVED"}</Text>
+                  <Text style={{ ...FONT.display, fontSize: 20, color: col }}>{c}</Text>
+                  <Text style={{ ...FONT.mono, fontSize: 9, color: col }}>{p?.start?.slice(0, 4) ?? "ARRIVED"}</Text>
                 </View>
               );
             })}
@@ -101,8 +101,8 @@ export default function MyMap() {
         {badges.map((b) => (
           <View key={b.id} style={{ width: "31%", borderRadius: 18, borderWidth: 1, borderColor: t.line, backgroundColor: t.surface, padding: 10, alignItems: "center", gap: 3, opacity: b.earned ? 1 : 0.38 }}>
             <Text style={{ fontSize: 26 }}>{b.emoji}</Text>
-            <Text style={{ fontFamily: FONT.bodyBold, fontSize: 12, color: t.ink, textAlign: "center" }}>{b.name}</Text>
-            <Text style={{ fontFamily: FONT.body, fontSize: 10.5, color: t.muted, textAlign: "center" }}>{b.how}{!b.earned && b.progress ? ` · ${b.progress}` : ""}</Text>
+            <Text style={{ ...FONT.bodyBold, fontSize: 12, color: t.ink, textAlign: "center" }}>{b.name}</Text>
+            <Text style={{ ...FONT.body, fontSize: 10.5, color: t.muted, textAlign: "center" }}>{b.how}{!b.earned && b.progress ? ` · ${b.progress}` : ""}</Text>
           </View>
         ))}
       </View>

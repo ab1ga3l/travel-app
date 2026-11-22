@@ -22,7 +22,7 @@ export default function TabsLayout() {
           transform: [{ scale: pressed ? 0.95 : 1 }],
         })}>
         <Text style={{ fontSize: 17 }}>✨</Text>
-        <Text style={{ fontFamily: FONT.displayBold, fontSize: 15, color: t.onBrand }}>{APP.assistant}</Text>
+        <Text style={{ ...FONT.displayBold, fontSize: 15, color: t.onBrand }}>{APP.assistant}</Text>
       </Pressable>
     </View>
   );

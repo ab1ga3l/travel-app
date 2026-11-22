@@ -62,7 +62,7 @@ export default function Explore() {
             <Pressable key={c.code} onPress={() => { tap(); router.push(`/country/${c.code}`); }}>
               <Poster code={c.code} region={c.region} title={c.name} pill={`${usd(c.dailyBudget[1])}/day`} height={200}
                 sub={<View style={{ gap: 8 }}>
-                  <Text numberOfLines={2} style={{ fontFamily: FONT.body, fontSize: 13.5, color: "rgba(244,241,234,0.82)" }}>{EXTRAS[c.code]?.tagline}</Text>
+                  <Text numberOfLines={2} style={{ ...FONT.body, fontSize: 13.5, color: "rgba(244,241,234,0.82)" }}>{EXTRAS[c.code]?.tagline}</Text>
                   <Row gap={6}><Badge label={v.label} t={v.tone} onDark />{great && <Badge label="☀️ Great this month" t="easy" onDark />}</Row>
                 </View>} />
             </Pressable>
@@ -73,8 +73,8 @@ export default function Explore() {
           <Pressable key={g.id} onPress={() => { tap(); router.push(`/country/${g.c}`); }}>
             <Poster code={g.c} seedKey={g.id} region={COUNTRIES.find((c) => c.code === g.c)?.region ?? "africa"} title={g.name} pill={g.kind === "hidden" ? "💎 Hidden gem" : "⭐ Famous"} height={190}
               sub={<View style={{ gap: 4 }}>
-                <Text style={{ fontFamily: FONT.bodySemi, fontSize: 12.5, color: "rgba(244,241,234,0.75)" }}>{g.area} · {nameOf(g.c)}</Text>
-                <Text numberOfLines={2} style={{ fontFamily: FONT.body, fontSize: 13.5, color: "rgba(244,241,234,0.85)" }}>{g.desc}</Text>
+                <Text style={{ ...FONT.bodySemi, fontSize: 12.5, color: "rgba(244,241,234,0.75)" }}>{g.area} · {nameOf(g.c)}</Text>
+                <Text numberOfLines={2} style={{ ...FONT.body, fontSize: 13.5, color: "rgba(244,241,234,0.85)" }}>{g.desc}</Text>
               </View>} />
           </Pressable>
         ))

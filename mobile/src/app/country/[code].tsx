@@ -41,7 +41,7 @@ export default function CountryScreen() {
     <Screen header padBottom={60}>
       <Stack.Screen options={{ title: c.name }} />
       <Poster code={cc} region={c.region} title={c.name} pill={`${usd(c.dailyBudget[1])}/day`} height={200}
-        sub={ex ? <Text style={{ fontFamily: FONT.body, fontSize: 13.5, color: "rgba(244,241,234,0.85)" }}>{ex.tagline}</Text> : undefined} />
+        sub={ex ? <Text style={{ ...FONT.body, fontSize: 13.5, color: "rgba(244,241,234,0.85)" }}>{ex.tagline}</Text> : undefined} />
       {profile && cc !== profile.passport && (
         <Card glow style={{ gap: 8 }}>
           <Between><Strong>Visa for your passport</Strong><Badge label={v.label} t={v.tone} /></Between>
@@ -58,7 +58,7 @@ export default function CountryScreen() {
             return (
               <View key={i} style={{ flex: 1, alignItems: "center", gap: 4 }}>
                 <View style={{ width: "100%", height: 28, borderRadius: 6, backgroundColor: best ? t.go : ok ? withAlpha(t.ready, 0.7) : t.surface2, borderWidth: i + 1 === now ? 2 : 0, borderColor: t.ink }} />
-                <Text style={{ fontFamily: FONT.mono, fontSize: 10, color: t.muted }}>{m}</Text>
+                <Text style={{ ...FONT.mono, fontSize: 10, color: t.muted }}>{m}</Text>
               </View>
             );
           })}

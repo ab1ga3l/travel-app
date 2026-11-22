@@ -28,9 +28,9 @@ export default function Join() {
       ) : (
         <Card style={{ gap: 14, alignItems: "center" }}>
           <TextInput value={code} onChangeText={(v) => setCode(v.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 6))} autoCapitalize="characters" autoCorrect={false} placeholder="KJMWTA" placeholderTextColor={t.lineStrong}
-            style={{ fontFamily: FONT.mono, fontSize: 32, letterSpacing: 8, color: t.brandText, textAlign: "center", borderWidth: 1.5, borderStyle: "dashed", borderColor: t.line, borderRadius: R.md, paddingVertical: 12, alignSelf: "stretch" }} />
+            style={{ ...FONT.mono, fontSize: 32, letterSpacing: 8, color: t.brandText, textAlign: "center", borderWidth: 1.5, borderStyle: "dashed", borderColor: t.line, borderRadius: R.md, paddingVertical: 12, alignSelf: "stretch" }} />
           <Button label="Join trip" busy={busy} disabled={code.length < 6} onPress={go} style={{ alignSelf: "stretch" }} />
-          {msg ? <Text style={{ fontFamily: FONT.body, color: t.stop }}>{msg}</Text> : null}
+          {msg ? <Text style={{ ...FONT.body, color: t.stop }}>{msg}</Text> : null}
         </Card>
       )}
     </Screen>

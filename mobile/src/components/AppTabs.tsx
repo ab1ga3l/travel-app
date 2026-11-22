@@ -7,7 +7,7 @@ export default function AppTabs() {
   return (
     <NativeTabs tintColor={t.brandText} backgroundColor={t.bg} indicatorColor={t.surface2}
       iconColor={{ default: t.muted, selected: t.brandText }}
-      labelStyle={{ default: { fontFamily: FONT.bodySemi, color: t.muted }, selected: { fontFamily: FONT.bodyBold, color: t.ink } }}>
+      labelStyle={{ default: { ...FONT.bodySemi, color: t.muted }, selected: { ...FONT.bodyBold, color: t.ink } }}>
       <NativeTabs.Trigger name="index">
         <NativeTabs.Trigger.Label>Home</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon sf={{ default: "house", selected: "house.fill" }} md="home" />
