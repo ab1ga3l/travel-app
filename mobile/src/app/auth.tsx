@@ -126,7 +126,6 @@ export default function Auth() {
 
             <PrimaryButton label={cloudEnabled ? "Continue" : "Get started"} busy={busy} disabled={cloudEnabled && !valid} onPress={send} />
             {msg ? <Text style={{ ...FONT.body, fontSize: 14, color: t.stop, textAlign: "center" }}>{msg}</Text> : null}
-            {!cloudEnabled && <Text style={{ ...FONT.body, fontSize: 13, color: t.muted, textAlign: "center" }}>Accounts open soon. Until then, your trips are saved on this phone.</Text>}
 
             <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
               <View style={{ flex: 1, height: 1, backgroundColor: t.line }} />

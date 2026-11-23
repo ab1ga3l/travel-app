@@ -1,73 +1,71 @@
-// Step 2: five swipeable intro slides about what the app does. Skippable.
+// Step 2: three swipeable intro slides about what the app does. Skippable.
 import { useRef, useState } from "react";
 import { type NativeScrollEvent, type NativeSyntheticEvent, Pressable, ScrollView, type ScrollViewInstance, Text, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Badge, Between, Body, Button, Card, H1, Muted, Progress, Row, Strong, tap } from "@/components/ui";
-import { useApp } from "@/lib/store";
+import { useApp, visaRow } from "@/lib/store";
+import { COUNTRIES } from "@/shared/countries";
+import { flag, nameOf, visaLabel, type VisaCode } from "@/shared/world";
 import { FONT, R, useTheme, withAlpha } from "@/theme";
 
-function Slide1() {
-  return (
-    <Card style={{ gap: 10 }}>
-      <Muted style={{ ...FONT.mono, fontSize: 11, letterSpacing: 1.4 }}>🇰🇪 KENYA PASSPORT</Muted>
-      {[["🇹🇿 Tanzania", "Visa-free", "free"], ["🇿🇦 South Africa", "Visa-free · 90d", "free"], ["🇹🇭 Thailand", "eVisa online", "easy"], ["🇫🇷 France", "Visa required", "hard"]].map(([c, l, k]) => (
-        <Between key={c}><Strong>{c}</Strong><Badge label={l} t={k as "free"} /></Between>
-      ))}
-    </Card>
-  );
+// Best guess at the person's passport before they tell us: the phone's region, else Kenya.
+function guessPassport() {
+  try {
+    const region = new Intl.Locale(Intl.DateTimeFormat().resolvedOptions().locale).maximize().region;
+    if (region && Object.keys(visaRow(region)).length) return region;
+  } catch {}
+  return "KE";
 }
-function Slide2() {
-  const t = useTheme();
-  return (
-    <Card style={{ gap: 12, alignItems: "center" }}>
-      <Muted style={{ ...FONT.mono, fontSize: 11, letterSpacing: 1.4 }}>ZANZIBAR GIRLS&apos; TRIP 🌴</Muted>
-      <Row gap={-8}>{["A", "W", "Z", "N"].map((x, i) => <View key={x} style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: t.crew, alignItems: "center", justifyContent: "center", borderWidth: 2, borderColor: t.surface, marginLeft: i ? -10 : 0 }}><Text style={{ ...FONT.display, color: t.onBrand }}>{x}</Text></View>)}</Row>
-      <View style={{ borderWidth: 1, borderStyle: "dashed", borderColor: t.brandText, borderRadius: R.sm, paddingVertical: 10, paddingHorizontal: 18 }}><Text style={{ ...FONT.mono, fontSize: 22, letterSpacing: 6, color: t.brandText }}>KJMWTA</Text></View>
-      <Muted>Share the code. Friends join in seconds.</Muted>
-    </Card>
-  );
-}
-function Slide3() {
-  const t = useTheme();
-  return (
-    <Card style={{ gap: 10 }}>
-      <Between><Muted style={{ ...FONT.mono, fontSize: 11, letterSpacing: 1.4 }}>GROUP POT</Muted><Badge label="75% in" t="free" /></Between>
-      <Text style={{ ...FONT.display, fontSize: 30, color: t.ink }}>KES 135,000</Text>
-      <Progress value={75} />
-      {[["Amina", "Paid ✓", "free"], ["Wanjiru", "Paid ✓", "free"], ["Zawadi", "Pending", "easy"], ["Nia", "Not yet", "hard"]].map(([n, l, k]) => <Between key={n}><Body>{n}</Body><Badge label={l} t={k as "free"} /></Between>)}
-    </Card>
-  );
-}
-function Slide4() {
-  const t = useTheme();
+
+function VisaArt({ passport }: { passport: string }) {
+  const row = visaRow(passport);
+  // One of each kind, easiest first: visa-free, on arrival, online, visa needed.
+  const kind = (v: VisaCode) => (typeof v === "number" || v === "vf" ? 0 : v === "voa" ? 1 : v === "ev" || v === "eta" ? 2 : v === "vr" ? 3 : 9);
+  const pool = COUNTRIES.map((c) => c.code).filter((c) => c !== passport && row[c] != null);
+  const out: string[] = [];
+  for (const k of [0, 1, 2, 3]) { const c = pool.find((x) => kind(row[x] as VisaCode) === k); if (c) out.push(c); }
+  for (const c of pool) if (out.length < 4 && !out.includes(c)) out.push(c);
+  out.sort((a, b) => kind(row[a] as VisaCode) - kind(row[b] as VisaCode));
   return (
     <Card style={{ gap: 12 }}>
-      <Muted style={{ ...FONT.mono, fontSize: 11, letterSpacing: 1.4 }}>🗳️ SUNSET DHOW CRUISE?</Muted>
-      {[["Yes", 80, t.go], ["No", 20, t.stop]].map(([l, v, c]) => (
-        <Row key={l as string} gap={10}><Body style={{ width: 34 }}>{l}</Body><View style={{ flex: 1 }}><Progress value={v as number} color={c as string} /></View></Row>
-      ))}
-      <Muted>🔒 Votes stay sealed until the deadline.</Muted>
+      <Muted>{flag(passport)}  {nameOf(passport)} passport</Muted>
+      {out.map((c) => { const v = visaLabel(row[c] as VisaCode); return <Between key={c}><Strong>{flag(c)}  {nameOf(c)}</Strong><Badge label={v.label} t={v.tone} /></Between>; })}
     </Card>
   );
 }
-function Slide5() {
+function CrewArt() {
   const t = useTheme();
   return (
+    <Card style={{ gap: 14 }}>
+      <Between>
+        <Strong>Zanzibar birthday trip</Strong>
+        <Row>{["A", "W", "Z", "N"].map((x, i) => <View key={x} style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: t.brand, alignItems: "center", justifyContent: "center", borderWidth: 2, borderColor: t.surface, marginLeft: i ? -8 : 0 }}><Text style={{ ...FONT.bodyBold, fontSize: 13, color: t.onBrand }}>{x}</Text></View>)}</Row>
+      </Between>
+      <View style={{ gap: 6 }}>
+        <Between><Muted>Group pot</Muted><Muted>3 of 4 paid</Muted></Between>
+        <Progress value={75} />
+      </View>
+      <View style={{ gap: 6 }}>
+        <Between><Muted>Sunset dhow cruise?</Muted><Muted>4 votes</Muted></Between>
+        <Progress value={80} color={t.go} />
+      </View>
+    </Card>
+  );
+}
+function MapArt() {
+  return (
     <Card style={{ gap: 12 }}>
-      <Between><Muted style={{ ...FONT.mono, fontSize: 11, letterSpacing: 1.4 }}>💎 WATAMU, KENYA</Muted><Badge label="Worth it" t="free" /></Between>
-      <View style={{ backgroundColor: withAlpha(t.go, 0.12), borderRadius: R.sm, padding: 12 }}><Body>✅ I&apos;ve arrived safely. Shared with Mum.</Body></View>
-      <Row gap={8}>{["🇹🇿", "🇷🇼", "🇿🇦", "🇹🇭", "🇬🇭"].map((f) => <Text key={f} style={{ fontSize: 26 }}>{f}</Text>)}</Row>
-      <Muted>5 countries · 2.6% of the world</Muted>
+      <Row gap={8} wrap>{["TZ", "RW", "ZA", "TH", "GH"].map((c) => <Text key={c} style={{ fontSize: 28 }}>{flag(c)}</Text>)}</Row>
+      <Strong>5 countries · 2.6% of the world</Strong>
+      <Muted>Snap a photo on every trip to keep your streak going.</Muted>
     </Card>
   );
 }
 
 const SLIDES = [
-  { title: "Your passport, decoded.", text: "See every place you can go visa-free, on arrival or with an eVisa, and exactly what the rest need.", Art: Slide1 },
-  { title: "Plan it with your people.", text: "Start a trip, share a code, and everyone gets their own checklist for their own passport.", Art: Slide2 },
-  { title: "One pot. Zero chasing.", text: "Track who's paid by M-Pesa or bank, and see exactly how the group money is spent.", Art: Slide3 },
-  { title: "Vote. Decide. Go.", text: "Propose plans, vote in secret, reveal together. No more endless group chats.", Art: Slide4 },
-  { title: "Feel it first. Travel safe. Collect the world.", text: "Hidden gems rated by real travellers, one-tap safety check-ins, and a map of everywhere you've been.", Art: Slide5 },
+  { title: "Know where your passport can go", text: "See where you can go visa-free, get a visa on arrival or apply online, and exactly what the rest need.", Art: VisaArt },
+  { title: "Plan it with your people", text: "Share a code, split the money, vote on plans, and let Aviora build the itinerary.", Art: CrewArt },
+  { title: "Collect the world", text: "Map everywhere you've been, save your snaps and find hidden gems from real travellers.", Art: MapArt },
 ];
 
 export default function Welcome() {
@@ -77,6 +75,7 @@ export default function Welcome() {
   const insets = useSafeAreaInsets();
   const ref = useRef<ScrollViewInstance>(null);
   const [i, setI] = useState(0);
+  const [passport] = useState(guessPassport);
   const onScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => setI(Math.round(e.nativeEvent.contentOffset.x / width));
   const go = (n: number) => { ref.current?.scrollTo({ x: n * width, animated: true }); setI(n); };
   const last = i === SLIDES.length - 1;
@@ -89,9 +88,9 @@ export default function Welcome() {
       <ScrollView ref={ref} horizontal pagingEnabled showsHorizontalScrollIndicator={false} onMomentumScrollEnd={onScroll} onScroll={onScroll} scrollEventThrottle={64} style={{ flex: 1 }}>
         {SLIDES.map(({ title, text, Art }) => (
           <View key={title} style={{ width, paddingHorizontal: 22, justifyContent: "center", gap: 26 }}>
-            <View style={{ borderRadius: R.lg, borderWidth: 1, borderColor: t.line, padding: 20, backgroundColor: withAlpha(t.crew, 0.08) }}><Art /></View>
+            <View style={{ borderRadius: R.lg, borderWidth: 1, borderColor: t.line, padding: 20, backgroundColor: withAlpha(t.brand, 0.08) }}><Art passport={passport} /></View>
             <View style={{ gap: 10 }}>
-              <H1 style={{ fontSize: 31, lineHeight: 34 }}>{title}</H1>
+              <H1 style={{ fontSize: 30, lineHeight: 35 }}>{title}</H1>
               <Body style={{ color: t.muted }}>{text}</Body>
             </View>
           </View>
@@ -101,7 +100,7 @@ export default function Welcome() {
         <Row gap={6} style={{ justifyContent: "center" }}>
           {SLIDES.map((_, n) => <Pressable key={n} onPress={() => { tap(); go(n); }} hitSlop={8} style={{ width: n === i ? 26 : 8, height: 8, borderRadius: 4, backgroundColor: n === i ? t.brand : t.line }} />)}
         </Row>
-        <Button label={last ? "Let's go →" : "Next"} onPress={() => (last ? markIntroSeen() : go(i + 1))} style={{ alignSelf: "stretch" }} />
+        <Button label={last ? "Get started" : "Next"} onPress={() => (last ? markIntroSeen() : go(i + 1))} style={{ alignSelf: "stretch" }} />
       </View>
     </View>
   );

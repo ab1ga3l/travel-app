@@ -4,7 +4,7 @@ const fs = require("fs");
 const path = require("path");
 const file = path.resolve(__dirname, "../../public/app/index.html");
 let html = fs.readFileSync(file, "utf8");
-const boot = `<div id="tk-boot" style="position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:#000;color:#fff;font-family:-apple-system,system-ui,sans-serif;z-index:0;text-align:center;padding:24px">
+const boot = `<style>input:focus,textarea:focus,input:focus-visible,textarea:focus-visible{outline:none!important;box-shadow:none!important}</style><div id="tk-boot" style="position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:#000;color:#fff;font-family:-apple-system,system-ui,sans-serif;z-index:0;text-align:center;padding:24px">
 <div style="width:56px;height:56px;border-radius:18px;background:#8b1e3f;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:20px">TK</div>
 <div id="tk-boot-msg" style="opacity:.8">Loading Tokende…</div></div>
 <script>

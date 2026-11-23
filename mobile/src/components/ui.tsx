@@ -1,7 +1,7 @@
 // Building blocks for every screen: text styles, buttons, cards, chips, badges and inputs.
 import * as Haptics from "expo-haptics";
 import { Stack } from "expo-router";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import {
   ActivityIndicator, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View,
   type PressableProps, type StyleProp, type TextInputProps, type TextStyle, type ViewStyle,
@@ -118,13 +118,15 @@ export function Progress({ value, color }: { value: number; color?: string }) {
   );
 }
 
-export function Field({ label, style, ...props }: TextInputProps & { label?: string }) {
+export function Field({ label, style, onFocus, onBlur, ...props }: TextInputProps & { label?: string }) {
   const t = useTheme();
+  const [focused, setFocused] = useState(false);
   return (
     <View style={{ gap: 6, flexGrow: 1, flexShrink: 1, minWidth: 110 }}>
       {label ? <Label>{label}</Label> : null}
       <TextInput placeholderTextColor={t.muted} {...props}
-        style={[{ backgroundColor: t.surface2, borderRadius: R.sm, borderWidth: 1, borderColor: t.line, color: t.ink, ...FONT.body, fontSize: 16, paddingHorizontal: 14, paddingVertical: 12, outlineWidth: 0 }, style as TextStyle]} />
+        onFocus={(e) => { setFocused(true); onFocus?.(e); }} onBlur={(e) => { setFocused(false); onBlur?.(e); }}
+        style={[{ backgroundColor: t.surface2, borderRadius: R.sm, borderWidth: 1, borderColor: focused ? t.lineStrong : t.line, color: t.ink, ...FONT.body, fontSize: 16, paddingHorizontal: 14, paddingVertical: 12, outlineWidth: 0 }, style as TextStyle]} />
     </View>
   );
 }

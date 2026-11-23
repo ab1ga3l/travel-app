@@ -40,7 +40,7 @@ export default function Setup() {
 
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
-      <Screen padBottom={130}>
+      <Screen padBottom={step === 2 ? 40 : 150}>
         <View style={{ gap: 10 }}>
           <Eyebrow>Step {step + 1} of {STEPS.length}</Eyebrow>
           <Progress value={((step + 1) / STEPS.length) * 100} />
@@ -67,7 +67,7 @@ export default function Setup() {
         {step === 1 && (
           <View style={{ gap: 14 }}>
             <H1>What&apos;s your <Hi>vibe?</Hi></H1>
-            <Muted>Pick everything that sounds like you. The more you pick, the better we can match places to you.</Muted>
+            <Muted>Pick all that sound like you. We use them to match places to you.</Muted>
             <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
               {VIBE_PICKS.map((v) => <Tile key={v.id} emoji={v.emoji} label={v.label} on={picks.includes(v.id)} onPress={() => toggle(v.id)} style={{ width: "31.6%", minHeight: 92 }} />)}
             </View>
@@ -90,10 +90,10 @@ export default function Setup() {
         )}
       </Screen>
 
-      <View style={{ position: "absolute", left: 0, right: 0, bottom: 0, flexDirection: "row", justifyContent: "space-between", paddingHorizontal: 18, paddingTop: 12, paddingBottom: insets.bottom + 14, backgroundColor: t.glass, borderTopWidth: 1, borderTopColor: t.line }}>
+      {step < STEPS.length - 1 && <View style={{ position: "absolute", left: 0, right: 0, bottom: 0, flexDirection: "row", justifyContent: "space-between", paddingHorizontal: 18, paddingTop: 12, paddingBottom: insets.bottom + 14, backgroundColor: t.glass, borderTopWidth: 1, borderTopColor: t.line }}>
         <Button label="Back" kind="ghost" disabled={step === 0} onPress={() => setStep(step - 1)} />
-        {step < STEPS.length - 1 ? <Button label="Continue" disabled={!can} onPress={() => setStep(step + 1)} /> : <View />}
-      </View>
+        <Button label={step === 1 && picks.length ? `Continue · ${picks.length} picked` : "Continue"} disabled={!can} onPress={() => setStep(step + 1)} />
+      </View>}
     </KeyboardAvoidingView>
   );
 }
