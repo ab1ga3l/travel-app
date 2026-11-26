@@ -33,7 +33,7 @@ export function PlanTab({ trip, update }: TabProps) {
     <View style={{ gap: 14 }}>
       {b && (
         <Card glow style={{ gap: 12 }}>
-          <Between><Label>{b.by === "aviora" ? "✨ Planned by Aviora" : "Starter plan"}</Label>{perPerson > 0 && <Badge label={`${trip.currency} ${perPerson.toLocaleString()} each`} t="free" />}</Between>
+          <Between><Label>{b.by === "aviora" ? "Planned by Aviora" : "Starter plan"}</Label>{perPerson > 0 && <Badge label={`${trip.currency} ${perPerson.toLocaleString()} each`} t="free" />}</Between>
           <Body>{b.summary}</Body>
           {b.budget.length > 0 && (
             <View style={{ gap: 8 }}>

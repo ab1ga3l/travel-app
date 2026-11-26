@@ -1,45 +1,54 @@
-// Home: your passport's map, your trips, places that fit you, events and hidden gems.
+// Home: animated artwork with your greeting, your next trip, what your passport unlocks, and places to go now.
 import { router } from "expo-router";
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
+import { Avatar } from "@/components/Avatar";
+import { FadeIn } from "@/components/FadeIn";
+import { HomeHero } from "@/components/HomeHero";
+import { Icon } from "@/components/Icon";
 import { Poster } from "@/components/Poster";
-import { TripCard } from "@/components/TripCard";
-import { Badge, Between, Button, Card, Eyebrow, H1, H2, Hi, Muted, Row, Screen, tap } from "@/components/ui";
+import { NextTripCard } from "@/components/TripCard";
+import { Badge, Between, Card, H2, Muted, Row, Screen, tap } from "@/components/ui";
 import { WorldMap } from "@/components/WorldMap";
 import { useApp, useVisaRow } from "@/lib/store";
 import { useMoney } from "@/lib/useMoney";
 import { COUNTRIES } from "@/shared/countries";
 import { matchScore } from "@/shared/match";
 import { countryPhoto } from "@/shared/photos";
-import { Avatar } from "@/components/Avatar";
 import { tripPhase } from "@/shared/tripTypes";
-import { flag, nameOf, visaLabel, VISA_SOURCE, type VisaCode } from "@/shared/world";
+import { flag, visaLabel, VISA_SOURCE, type VisaCode } from "@/shared/world";
 import { FONT, tone, useTheme } from "@/theme";
 
-const GROUPS = [
-  { id: "free", title: "Visa-free", hint: "Just your passport", test: (v: VisaCode) => typeof v === "number" || v === "vf" },
-  { id: "voa", title: "On arrival", hint: "Get it at the airport", test: (v: VisaCode) => v === "voa" },
-  { id: "online", title: "eVisa", hint: "Apply online before you go", test: (v: VisaCode) => v === "ev" || v === "eta" },
-  { id: "vr", title: "Visa needed", hint: "Apply at an embassy or visa centre", test: (v: VisaCode) => v === "vr" },
-] as const;
-type G = (typeof GROUPS)[number]["id"];
-const ease = (v: VisaCode | undefined) => (v == null ? 1 : typeof v === "number" || v === "vf" || v === "voa" ? 3 : v === "eta" || v === "ev" ? 2 : v === "vr" ? 1 : 0);
+const kind = (v: VisaCode | undefined) => (v == null ? 9 : typeof v === "number" || v === "vf" ? 0 : v === "voa" ? 1 : v === "ev" || v === "eta" ? 2 : v === "vr" ? 3 : 9);
+const ease = (v: VisaCode | undefined) => [3, 3, 2, 1][kind(v)] ?? 1;
+
+/** Counts up from 0 to `to` when it appears. */
+function CountUp({ to, style }: { to: number; style: object }) {
+  const [n, setN] = useState(0);
+  useEffect(() => {
+    let raf = 0;
+    const t0 = Date.now();
+    const step = () => {
+      const k = Math.min(1, (Date.now() - t0) / 1100);
+      setN(Math.round(to * (1 - (1 - k) ** 3)));
+      if (k < 1) raf = requestAnimationFrame(step);
+    };
+    raf = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf);
+  }, [to]);
+  return <Text style={style}>{n}</Text>;
+}
 
 export default function Home() {
   const t = useTheme();
-  const { profile, tripDocs, places } = useApp();
+  const { profile, tripDocs } = useApp();
   const row = useVisaRow(profile?.passport);
   const { usd } = useMoney();
 
-  const lists = useMemo(() => {
-    const out: Record<G, { code: string; v: VisaCode }[]> = { free: [], voa: [], online: [], vr: [] };
-    for (const [code, v] of Object.entries(row) as [string, VisaCode][]) {
-      if (code === profile?.passport) continue;
-      const g = GROUPS.find((x) => x.test(v));
-      if (g) out[g.id].push({ code, v });
-    }
-    for (const k of Object.keys(out) as G[]) out[k].sort((a, b) => nameOf(a.code).localeCompare(nameOf(b.code)));
-    return out;
+  const counts = useMemo(() => {
+    const c = [0, 0, 0, 0];
+    for (const [code, v] of Object.entries(row) as [string, VisaCode][]) if (code !== profile?.passport && kind(v) < 4) c[kind(v)]++;
+    return c;
   }, [row, profile?.passport]);
 
   const colors = useMemo(() => {
@@ -51,53 +60,90 @@ export default function Home() {
 
   const picks = useMemo(() => COUNTRIES.filter((c) => c.code !== profile?.passport)
     .map((c) => ({ c, s: matchScore(c, profile?.vibes ?? []) + ease(row[c.code] as VisaCode) * 12 + (c.region === "africa" ? 4 : 0) }))
-    .sort((a, b) => b.s - a.s).slice(0, 10).map((x) => x.c), [profile, row]);
+    .sort((a, b) => b.s - a.s).slice(0, 6).map((x) => x.c), [profile, row]);
 
   if (!profile) return null;
-  const active = tripDocs.filter((x) => tripPhase(x) !== "past").sort((a, b) => (a.start ?? "9").localeCompare(b.start ?? "9"));
+  const first = profile.name.split(" ")[0] || "traveller";
+  const next = tripDocs.filter((x) => tripPhase(x) !== "past").sort((a, b) => (a.start ?? "9").localeCompare(b.start ?? "9"))[0];
+  const tiles = [
+    { n: counts[0], label: "visa-free", color: t.go },
+    { n: counts[1], label: "on arrival", color: t.go },
+    { n: counts[2], label: "eVisa", color: t.ready },
+  ];
 
   return (
-    <Screen>
-      <Between>
-        <Eyebrow>Hey {profile.name.split(" ")[0] || "traveller"} {flag(profile.passport)}</Eyebrow>
-        <Pressable onPress={() => { tap(); router.push("/profile"); }} hitSlop={10} accessibilityLabel="Your profile">
-          <Avatar profile={profile} size={40} ring={false} />
+    <Screen padBottom={150}>
+      <FadeIn>
+        <HomeHero>
+          <View style={{ flexDirection: "row", alignItems: "flex-end", justifyContent: "space-between", gap: 12 }}>
+            <View style={{ flex: 1, gap: 4 }}>
+              <Text style={{ ...FONT.bodyMedium, fontSize: 15, color: "rgba(255,255,255,0.8)" }}>Hey {first} {flag(profile.passport)}</Text>
+              <Text style={{ ...FONT.displayBold, fontSize: 28, lineHeight: 32, color: "#fff" }}>Where are we going next?</Text>
+            </View>
+            <Pressable onPress={() => { tap(); router.push("/profile"); }} hitSlop={10} accessibilityLabel="Your profile">
+              <Avatar profile={profile} size={44} ring={false} />
+            </Pressable>
+          </View>
+        </HomeHero>
+      </FadeIn>
+
+      <FadeIn delay={120}>
+        <Pressable accessibilityRole="button" onPress={() => { tap(); router.push("/trip/new"); }}
+          style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 14, backgroundColor: t.brand, borderRadius: 20, paddingVertical: 16, paddingHorizontal: 18, transform: [{ scale: pressed ? 0.98 : 1 }] })}>
+          <View style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: "rgba(255,255,255,0.16)", alignItems: "center", justifyContent: "center" }}>
+            <Icon name="aviora" color="#fff" size={22} />
+          </View>
+          <View style={{ flex: 1, gap: 2 }}>
+            <Text style={{ ...FONT.displayBold, fontSize: 17, color: "#fff" }}>Plan a trip</Text>
+            <Text style={{ ...FONT.body, fontSize: 13, color: "rgba(255,255,255,0.75)" }}>Describe it and Aviora builds it</Text>
+          </View>
+          <Icon name="arrow" color="#fff" size={22} />
         </Pressable>
-      </Between>
-      <H1>Where are we <Hi>going next?</Hi></H1>
-      <Button label="＋ Plan a trip" onPress={() => router.push("/trip/new")} />
+      </FadeIn>
 
-      {active[0] && <TripCard t={active[0]} />}
+      {next && <FadeIn delay={220}><NextTripCard trip={next} /></FadeIn>}
 
-      <View style={{ gap: 10 }}>
-        <Between>
-          <H2>Where you can go</H2>
-          <Muted style={{ fontSize: 13 }}><Text style={{ color: t.go, ...FONT.bodyBold }}>{lists.free.length + lists.voa.length}</Text> visa-free</Muted>
-        </Between>
-        <Card style={{ padding: 10 }}>
+      <FadeIn delay={320} style={{ gap: 12 }}>
+        <H2>Your passport unlocks</H2>
+        <Row gap={10}>
+          {tiles.map((x) => (
+            <Pressable key={x.label} onPress={() => { tap(); router.push("/visa"); }} style={{ flex: 1, backgroundColor: t.surface, borderRadius: 18, borderWidth: 1, borderColor: t.line, paddingVertical: 14, paddingHorizontal: 12, gap: 2 }}>
+              <CountUp to={x.n} style={{ ...FONT.displayBold, fontSize: 28, color: x.color }} />
+              <Muted style={{ fontSize: 13 }}>{x.label}</Muted>
+            </Pressable>
+          ))}
+        </Row>
+        <Card style={{ padding: 8, gap: 8 }}>
           <WorldMap colors={colors} onPick={(c) => router.push(`/country/${c}`)} />
-          <Row gap={12} wrap style={{ paddingHorizontal: 6 }}>
-            {[[t.go, "Visa-free"], [t.ready, "eVisa"], [t.stop, "Visa needed"], [t.ink, "Home"]].map(([c, l]) => (
-              <Row key={l} gap={5}><View style={{ width: 9, height: 9, borderRadius: 3, backgroundColor: c }} /><Muted style={{ fontSize: 12 }}>{l}</Muted></Row>
-            ))}
-          </Row>
+          <Between style={{ paddingHorizontal: 6, paddingBottom: 4 }}>
+            <Row gap={10} wrap>
+              {[[t.go, "Visa-free"], [t.ready, "eVisa"], [t.stop, "Visa"], [t.ink, "Home"]].map(([c, l]) => (
+                <Row key={l} gap={5}><View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: c }} /><Muted style={{ fontSize: 12 }}>{l}</Muted></Row>
+              ))}
+            </Row>
+          </Between>
         </Card>
-        <Muted style={{ fontSize: 12 }}>Tap a country for details. {VISA_SOURCE.name}, {VISA_SOURCE.updated}. Always confirm before you book.</Muted>
-      </View>
+        <Muted style={{ fontSize: 12 }}>Tap a country · Data {VISA_SOURCE.updated}</Muted>
+      </FadeIn>
 
-      <View style={{ gap: 12 }}>
-        <H2>Go now</H2>
+      <FadeIn delay={420} style={{ gap: 12 }}>
+        <Between>
+          <H2>Go now</H2>
+          <Pressable onPress={() => { tap(); router.push("/explore"); }} hitSlop={10}>
+            <Text style={{ ...FONT.bodySemi, fontSize: 15, color: t.brandText }}>See all</Text>
+          </Pressable>
+        </Between>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 12, paddingRight: 18 }} style={{ marginHorizontal: -18, paddingHorizontal: 18 }}>
-          {picks.slice(0, 6).map((c) => {
+          {picks.map((c) => {
             const v = visaLabel(row[c.code] as VisaCode);
             return (
               <Pressable key={c.code} onPress={() => { tap(); router.push(`/country/${c.code}`); }} style={{ width: 230 }}>
-                <Poster code={c.code} region={c.region} title={c.name} pill={`${usd(c.dailyBudget[1])}/day`} height={190} photo={countryPhoto(c.code)?.url} sub={<Badge label={v.label} t={v.tone} onDark />} />
+                <Poster code={c.code} region={c.region} title={c.name} pill={`${usd(c.dailyBudget[1])}/day`} height={200} photo={countryPhoto(c.code)?.url} sub={<Badge label={v.label} t={v.tone} onDark />} />
               </Pressable>
             );
           })}
         </ScrollView>
-      </View>
+      </FadeIn>
     </Screen>
   );
 }

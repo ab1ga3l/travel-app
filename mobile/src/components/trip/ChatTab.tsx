@@ -76,7 +76,7 @@ export function ChatTab({ trip, me, update }: TabProps) {
         return (
           <View key={m.id} style={{ flexDirection: "row", gap: 8, alignSelf: mine ? "flex-end" : "flex-start", maxWidth: "88%", alignItems: "flex-end" }}>
             {!mine && (ai
-              ? <View style={{ width: 28, height: 28, borderRadius: 14, backgroundColor: t.brand, alignItems: "center", justifyContent: "center" }}><Icon name="sparkle" color="#fff" size={14} /></View>
+              ? <View style={{ width: 28, height: 28, borderRadius: 14, backgroundColor: t.brand, alignItems: "center", justifyContent: "center" }}><Icon name="aviora" color="#fff" size={16} /></View>
               : <Avatars names={[memberName(trip, m.by)]} size={28} />)}
             <View style={{ gap: 4, flexShrink: 1 }}>
               {!mine && <Text style={{ ...FONT.bodySemi, fontSize: 12, color: t.muted }}>{ai ? "Aviora" : memberName(trip, m.by)}</Text>}
@@ -102,7 +102,7 @@ export function ChatTab({ trip, me, update }: TabProps) {
           <Icon name="arrow" color={text.trim() ? t.onBrand : t.muted} size={18} />
         </Pressable>
       </View>
-      <Pressable onPress={() => setText((x) => (x ? x : "@Aviora "))}><Text style={{ ...FONT.bodyMedium, fontSize: 13, color: t.brandText }}>✨ Ask Aviora</Text></Pressable>
+      <Pressable onPress={() => setText((x) => (x ? x : "@Aviora "))}><Text style={{ ...FONT.bodyMedium, fontSize: 13, color: t.brandText }}>Ask Aviora</Text></Pressable>
     </View>
   );
 }

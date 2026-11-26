@@ -82,7 +82,7 @@ export default function Setup() {
             <H1>You&apos;re all set, {p.name.trim().split(" ")[0] || "traveller"}</H1>
             <Muted>What would you like to do first?</Muted>
             <View style={{ gap: 10 }}>
-              <ActionRow icon="sparkle" title="Plan a trip" sub="Describe it and Aviora builds it" primary onPress={() => finish("/trip/new")} />
+              <ActionRow icon="aviora" title="Plan a trip" sub="Describe it and Aviora builds it" primary onPress={() => finish("/trip/new")} />
               <ActionRow icon="key" title="Join a friend's trip" sub="Use the code they sent you" onPress={() => finish("/join")} />
               <ActionRow icon="home" title="Go to home" sub="See where your passport can take you" onPress={() => finish()} />
             </View>

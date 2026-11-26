@@ -105,7 +105,7 @@ export default function NewTrip() {
             style={{ minHeight: 120, textAlignVertical: "top", color: t.ink, ...FONT.body, fontSize: 17, lineHeight: 24, padding: 0, outlineWidth: 0 }} />
           <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-              <Icon name="sparkle" color={t.brandText} size={16} />
+              <Icon name="aviora" color={t.brandText} size={16} />
               <Text style={{ ...FONT.bodyMedium, fontSize: 13, color: t.muted }}>{busy ? `${APP.assistant} is planning your trip…` : APP.assistant}</Text>
             </View>
             <Pressable accessibilityRole="button" accessibilityLabel="Build my trip" disabled={!canSend} onPress={() => { tap(); build(); }}

@@ -3,7 +3,7 @@ import { TabList, TabSlot, TabTrigger, Tabs, type TabTriggerSlotProps } from "ex
 import { Pressable, Text, View } from "react-native";
 import { FONT, useTheme } from "@/theme";
 
-const TABS = [["index", "/", "✦", "Home"], ["explore", "/explore", "🧭", "Explore"], ["trips", "/trips", "🧳", "Trips"], ["map", "/map", "🗺️", "My map"], ["visa", "/visa", "🛂", "Visa"]] as const;
+const TABS = [["index", "/", "🏠", "Home"], ["explore", "/explore", "🧭", "Explore"], ["trips", "/trips", "🧳", "Trips"], ["map", "/map", "🗺️", "My map"], ["visa", "/visa", "🛂", "Visa"]] as const;
 
 function TabButton({ isFocused, ico, label, ref: _ref, ...props }: TabTriggerSlotProps & { ico: string; label: string }) {
   const t = useTheme();

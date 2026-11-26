@@ -1,12 +1,13 @@
 import { router } from "expo-router";
-import { Text, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
+import { Icon } from "./Icon";
 import { countryByCode } from "@/shared/countries";
-import { daysUntil, potRaised, tripPhase, type TripDoc } from "@/shared/tripTypes";
+import { daysUntil, potRaised, READY_ITEMS, tripPhase, type TripDoc } from "@/shared/tripTypes";
 import { countryPhoto } from "@/shared/photos";
 import { nameOf } from "@/shared/world";
 import { FONT, useTheme } from "@/theme";
 import { Poster } from "./Poster";
-import { Badge, Between, Card, Muted, Progress, Row } from "./ui";
+import { Badge, Between, Card, Muted, Progress, Row, tap } from "./ui";
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 export const initials = (n: string) => n.split(/\s+/).map((x) => x[0]).join("").slice(0, 2).toUpperCase() || "?";
@@ -46,5 +47,54 @@ export function TripCard({ t }: { t: TripDoc }) {
         {t.proposals.length > 0 && <Badge label={`🗳️ ${t.proposals.length} to vote on`} t="lilac" />}
       </View>
     </Card>
+  );
+}
+
+/** Share of everyone's checklist ticked off, 0–100. */
+export function readyPct(trip: TripDoc) {
+  const done = trip.members.reduce((a, m) => a + READY_ITEMS.filter((i) => trip.checklist[m.id]?.[i.id]).length, 0);
+  return Math.round((done / Math.max(1, trip.members.length * READY_ITEMS.length)) * 100);
+}
+
+/** What to do next on this trip, in a few words. */
+export function nextStep(trip: TripDoc) {
+  if (!trip.start) return "Next: pick your dates";
+  if (trip.members.length < 2) return "Next: invite your friends";
+  if (readyPct(trip) < 100) return "Next: finish your checklist";
+  return "You're ready to fly";
+}
+
+/** The big photo card for your next trip: countdown, readiness, pot and the next step. */
+export function NextTripCard({ trip, height = 310 }: { trip: TripDoc; height?: number }) {
+  const d = daysUntil(trip.start);
+  const ready = readyPct(trip);
+  const pot = trip.pot.target ? Math.min(100, Math.round((potRaised(trip) / trip.pot.target) * 100)) : null;
+  return (
+    <Pressable onPress={() => { tap(); router.push(`/trip/${trip.id}`); }}>
+      <Poster code={trip.country} seedKey={trip.country + trip.id.slice(0, 4)} region={countryByCode(trip.country)?.region ?? "africa"} title={trip.name} height={height} photo={countryPhoto(trip.country)?.url}
+        pill={tripPhase(trip) === "now" ? "On the trip 🎉" : d != null && d >= 0 ? `${d} ${d === 1 ? "day" : "days"} to go` : trip.month ? `${MONTHS[trip.month - 1]} · dates not set` : "Dates not set"}
+        sub={
+          <View style={{ gap: 10 }}>
+            <Text style={{ ...FONT.bodyMedium, fontSize: 14, color: "rgba(255,255,255,0.85)" }}>{nameOf(trip.country)}{trip.start ? ` · ${trip.start}` : ""}</Text>
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 14 }}>
+              <View style={{ flex: 1, gap: 4 }}>
+                <Text style={{ ...FONT.bodyMedium, fontSize: 12, color: "rgba(255,255,255,0.8)" }}>Ready {ready}%</Text>
+                <Progress value={ready} color="#34c759" />
+              </View>
+              {pot != null && (
+                <View style={{ flex: 1, gap: 4 }}>
+                  <Text style={{ ...FONT.bodyMedium, fontSize: 12, color: "rgba(255,255,255,0.8)" }}>Pot {pot}%</Text>
+                  <Progress value={pot} color="#ffffff" />
+                </View>
+              )}
+              <Avatars names={trip.members.map((m) => m.name)} size={28} />
+            </View>
+            <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", backgroundColor: "rgba(255,255,255,0.14)", borderRadius: 14, paddingVertical: 10, paddingHorizontal: 14 }}>
+              <Text style={{ ...FONT.bodySemi, fontSize: 14, color: "#fff" }}>{nextStep(trip)}</Text>
+              <Icon name="chevron" color="#ffffff" size={18} />
+            </View>
+          </View>
+        } />
+    </Pressable>
   );
 }
