@@ -1,19 +1,22 @@
-// Explore: search, four shortcuts, continent filter, and a two-column grid of real-photo cards.
+// Explore: a departures board of places picked for you, shortcuts, continents, and destinations as postcards.
 import { router } from "expo-router";
 import { useMemo, useState } from "react";
 import { Pressable, ScrollView, Text, TextInput, useWindowDimensions, View } from "react-native";
 import { Icon } from "@/components/Icon";
-import { Poster } from "@/components/Poster";
-import { Badge, Empty, H1, Muted, Screen, tap } from "@/components/ui";
+import { DeparturesBoard } from "@/components/DeparturesBoard";
+import { FadeIn } from "@/components/FadeIn";
+import { Postcard } from "@/components/Postcard";
+import { Empty, H1, Muted, Screen, tap } from "@/components/ui";
 import { useApp, useVisaRow } from "@/lib/store";
 import { useMoney } from "@/lib/useMoney";
 import { COUNTRIES, REGIONS, type Region } from "@/shared/countries";
 import { matchScore } from "@/shared/match";
 import { countryPhoto } from "@/shared/photos";
 import { visaLabel, type VisaCode } from "@/shared/world";
-import { FONT, useTheme } from "@/theme";
+import { FONT, tone, useTheme } from "@/theme";
 
 const SHORTCUTS = [["💎", "Hidden gems", "/gems"], ["🎉", "Events", "/events"], ["💬", "Community", "/community"], ["🏡", "Move abroad", "/move"]] as const;
+const short = (v: VisaCode | undefined) => (typeof v === "number" || v === "vf" ? "VISA FREE" : v === "voa" ? "ON ARRIVAL" : v === "ev" ? "EVISA" : v === "eta" ? "ETA ONLINE" : v === "vr" ? "VISA REQ." : "CHECK");
 const ease = (v: VisaCode | undefined) => (v == null ? 1 : typeof v === "number" || v === "vf" || v === "voa" ? 3 : v === "eta" || v === "ev" ? 2 : 0);
 
 export default function Explore() {
@@ -43,6 +46,15 @@ export default function Explore() {
           style={{ flex: 1, color: t.ink, ...FONT.body, fontSize: 16, height: "100%", outlineWidth: 0 }} />
       </View>
 
+      {!q.trim() && region === "all" && list.length > 0 && (
+        <FadeIn>
+          <DeparturesBoard rows={list.slice(0, 6).map((c) => {
+            const v = row[c.code] as VisaCode;
+            return { code: c.code, name: c.name, status: short(v), color: tone(t, visaLabel(v).tone), note: `${typeof v === "number" ? `${v} DAYS · ` : ""}${usd(c.dailyBudget[1])}/DAY` };
+          })} />
+        </FadeIn>
+      )}
+
       <View style={{ flexDirection: "row", gap: 10 }}>
         {SHORTCUTS.map(([e, label, href]) => (
           <Pressable key={href} onPress={() => { tap(); router.push(href); }} style={({ pressed }) => ({ flex: 1, alignItems: "center", gap: 6, paddingVertical: 12, borderRadius: 16, backgroundColor: t.surface, borderWidth: 1, borderColor: t.line, opacity: pressed ? 0.8 : 1 })}>
@@ -60,17 +72,13 @@ export default function Explore() {
         ))}
       </ScrollView>
 
-      <Muted style={{ fontSize: 13 }}>{list.length} {list.length === 1 ? "place" : "places"} · easiest visas for you first</Muted>
+      <Muted style={{ fontSize: 13 }}>{list.length} {list.length === 1 ? "postcard" : "postcards"} · easiest visas for you first</Muted>
       {list.length === 0 ? <Empty emoji="🧭" title="Nothing matches." text="Try another search or continent." /> : (
-        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 12 }}>
-          {list.map((c) => {
-            const v = visaLabel(row[c.code] as VisaCode);
-            return (
-              <Pressable key={c.code} onPress={() => { tap(); router.push(`/country/${c.code}`); }} style={({ pressed }) => ({ width: cardW, opacity: pressed ? 0.9 : 1 })}>
-                <Poster code={c.code} region={c.region} title={c.name} height={cardW * 1.25} photo={countryPhoto(c.code)?.url} style={{ padding: 12 }}
-                  sub={<View style={{ gap: 6 }}><Text style={{ ...FONT.bodyMedium, fontSize: 12.5, color: "rgba(255,255,255,0.85)" }}>{usd(c.dailyBudget[1])}/day</Text><Badge label={v.label} t={v.tone} onDark /></View>} />
-              </Pressable>
-            );
+        <View style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", rowGap: 22, paddingTop: 4 }}>
+          {list.map((c, i) => {
+            const v = row[c.code] as VisaCode;
+            const lab = visaLabel(v);
+            return <Postcard key={c.code} code={c.code} name={c.name} photo={countryPhoto(c.code)?.url} status={lab.label} color={tone(t, lab.tone)} price={`${usd(c.dailyBudget[1])}/day`} width={cardW} tilt={i % 2 ? 1.4 : -1.2} onPress={() => router.push(`/country/${c.code}`)} />;
           })}
         </View>
       )}
