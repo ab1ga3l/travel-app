@@ -79,13 +79,13 @@ export function PassportPage({ profile, been, trips, onPhoto }: { profile: Profi
 }
 
 /** Round ink stamps for countries you've been to. */
-export function Stamps({ codes, onPress }: { codes: string[]; onPress: () => void }) {
+export function Stamps({ codes, onPress, max = 8 }: { codes: string[]; onPress: () => void; max?: number }) {
   const t = useTheme();
   const inks = [t.brandText, "#e8e2d6", t.go, t.ready];
   return (
     <Pressable onPress={onPress} style={{ flexDirection: "row", flexWrap: "wrap", gap: 10 }}>
       {codes.length === 0 && <Text style={{ ...FONT.body, fontSize: 14, color: t.muted }}>Your first stamp appears when you add a country to your map.</Text>}
-      {codes.slice(0, 8).map((c, i) => {
+      {codes.slice(0, max).map((c, i) => {
         const ink = inks[i % inks.length];
         return (
           <View key={c} style={{ width: 70, height: 70, borderRadius: 35, borderWidth: 2, borderColor: ink, borderStyle: i % 2 ? "dashed" : "solid", alignItems: "center", justifyContent: "center", transform: [{ rotate: `${((i * 37) % 21) - 10}deg` }], opacity: 0.92 }}>

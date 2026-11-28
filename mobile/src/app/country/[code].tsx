@@ -1,7 +1,9 @@
 // Country guide: visa for your passport, when to go, money, things to do, gems, etiquette, living there.
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
-import { Linking, Pressable, Text, View } from "react-native";
+import { Linking, Pressable, ScrollView, Text, View } from "react-native";
+import { MONO } from "@/components/BoardingPass";
+import { Postcard } from "@/components/Postcard";
 import { Poster } from "@/components/Poster";
 import { Badge, Between, Body, Button, Card, Empty, H2, H3, Muted, Row, Screen, Strong } from "@/components/ui";
 import { useApp, useVisaRow } from "@/lib/store";
@@ -10,7 +12,7 @@ import { countryByCode } from "@/shared/countries";
 import { EXTRAS } from "@/shared/countryExtras";
 import { gemsFor } from "@/shared/gems";
 import { localTime, multiZone, timeDiff } from "@/shared/travel";
-import { countryPhoto } from "@/shared/photos";
+import { countryPhoto, gemPhoto } from "@/shared/photos";
 import { vibeInfo } from "@/shared/site";
 import { nameOf, visaLabel, type VisaCode } from "@/shared/world";
 import { FONT, useTheme, withAlpha } from "@/theme";
@@ -53,16 +55,36 @@ export default function CountryScreen() {
       <Stack.Screen options={{ title: c.name }} />
       <Poster code={cc} region={c.region} title={c.name} pill={`${usd(c.dailyBudget[1])}/day`} height={240} photo={countryPhoto(cc)?.url}
         sub={ex ? <Text style={{ ...FONT.body, fontSize: 13.5, color: "rgba(244,241,234,0.85)" }}>{ex.tagline}</Text> : undefined} />
-      {profile && cc !== profile.passport && (
-        <Card glow style={{ gap: 8 }}>
-          <Between><Strong>Visa for your passport</Strong><Badge label={v.label} t={v.tone} /></Between>
-          <Button label="Full visa checklist" kind="ghost" small onPress={() => router.push("/visa")} />
-        </Card>
-      )}
-      {localTime(cc) && (
-        <Muted style={{ fontSize: 14 }}>🕐 It's {localTime(cc)} in {multiZone(cc) ? c.capital : c.name}{profile && (profile.home ?? profile.passport) !== cc ? ` · ${timeDiff(profile.home ?? profile.passport, cc) ?? ""}` : ""}</Muted>
-      )}
-      <Row gap={10}><Button label="＋ Plan a trip here" onPress={() => router.push(`/trip/new?country=${cc}`)} /></Row>
+      {/* Travel facts, laid out like a luggage tag */}
+      <View style={{ backgroundColor: t.surface, borderRadius: 20, borderWidth: 1, borderColor: t.line, overflow: "hidden" }}>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 16, paddingVertical: 12, borderBottomWidth: 1, borderStyle: "dashed", borderBottomColor: t.lineStrong }}>
+          <View style={{ width: 14, height: 14, borderRadius: 7, borderWidth: 2, borderColor: t.lineStrong }} />
+          <Text style={{ ...FONT.bodySemi, fontSize: 14, color: t.muted, flex: 1 }}>Travel facts</Text>
+          {profile && cc !== profile.passport && <Badge label={v.label} t={v.tone} />}
+        </View>
+        <View style={{ flexDirection: "row", flexWrap: "wrap", padding: 8 }}>
+          {([
+            ["LOCAL TIME", localTime(cc) ? `${localTime(cc)}${multiZone(cc) ? ` ${c.capital}` : ""}` : "—", profile && (profile.home ?? profile.passport) !== cc ? timeDiff(profile.home ?? profile.passport, cc) ?? "" : ""],
+            ["CAPITAL", c.capital, ""],
+            ["CURRENCY", c.currency.split(" · ")[0], c.currency.split(" · ")[1] ?? ""],
+            ["LANGUAGE", c.languages.split(",")[0], c.languages.split(",").slice(1).join(",").trim()],
+            ["PLUGS", `Type ${c.plugs}`, ""],
+            ["A DAY FROM", usd(c.dailyBudget[0]), "backpacking"],
+          ] as [string, string, string][]).map(([k, val, sub]) => (
+            <View key={k} style={{ width: "50%", padding: 8, gap: 2 }}>
+              <Text style={{ fontFamily: MONO, fontSize: 9.5, letterSpacing: 1, color: t.muted }}>{k}</Text>
+              <Text numberOfLines={1} style={{ ...FONT.bodySemi, fontSize: 16, color: t.ink }}>{val}</Text>
+              {sub ? <Text numberOfLines={1} style={{ ...FONT.body, fontSize: 12, color: t.muted }}>{sub}</Text> : null}
+            </View>
+          ))}
+        </View>
+        {profile && cc !== profile.passport && (
+          <Pressable onPress={() => router.push("/visa")} style={{ borderTopWidth: 1, borderTopColor: t.line, paddingHorizontal: 16, paddingVertical: 12 }}>
+            <Text style={{ ...FONT.bodySemi, fontSize: 14, color: t.brandText }}>Visa checklist for your {nameOf(profile.passport)} passport →</Text>
+          </Pressable>
+        )}
+      </View>
+      <Button label="＋ Plan a trip here" onPress={() => router.push(`/trip/new?country=${cc}`)} />
 
       <H2>When to go</H2>
       <Card style={{ gap: 10 }}>
@@ -129,14 +151,11 @@ export default function CountryScreen() {
       {gems.length > 0 && (
         <View style={{ gap: 12 }}>
           <H2>💎 Hidden gems</H2>
-          {gems.map((g) => (
-            <Card key={g.id} style={{ gap: 6 }}>
-              <Between><H3>{g.name}</H3><Badge label={g.kind === "hidden" ? "Hidden gem" : "Famous"} t={g.kind === "hidden" ? "lilac" : "unknown"} /></Between>
-              <Muted style={{ fontSize: 13 }}>{g.area}{g.alt ? ` · quieter than ${g.alt}` : ""}</Muted>
-              <Body>{g.desc}</Body>
-              <Row gap={6} wrap>{g.feel.words.map((w) => <Badge key={w} label={w} />)}</Row>
-            </Card>
-          ))}
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 16, paddingRight: 18, paddingVertical: 8 }} style={{ marginHorizontal: -18, paddingHorizontal: 18 }}>
+            {gems.map((g, i) => (
+              <Postcard key={g.id} code={cc} name={g.name} photo={gemPhoto(g.id)?.url} status={g.kind === "hidden" ? "Hidden gem" : "Famous"} color={g.kind === "hidden" ? t.brandText : t.ready} price={g.area} width={180} tilt={i % 2 ? 1.2 : -1} onPress={() => router.push("/gems")} />
+            ))}
+          </ScrollView>
         </View>
       )}
 

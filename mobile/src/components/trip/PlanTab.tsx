@@ -5,7 +5,8 @@ import { gemsFor } from "@/shared/gems";
 import { tripDays } from "@/shared/tripBuild";
 import type { ItemKind, PlanItem } from "@/shared/tripTypes";
 import { nameOf } from "@/shared/world";
-import { useTheme } from "@/theme";
+import { FONT, useTheme } from "@/theme";
+import { MONO } from "@/components/BoardingPass";
 import { type TabProps, uid } from "./shared";
 
 const KINDS: [ItemKind, string][] = [["activity", "🎟️"], ["food", "🍲"], ["stay", "🛏️"], ["flight", "✈️"], ["transport", "🚌"], ["event", "🎉"], ["note", "📝"]];
@@ -14,6 +15,7 @@ const icon = (k: ItemKind) => KINDS.find(([x]) => x === k)?.[1] ?? "•";
 export function PlanTab({ trip, update }: TabProps) {
   const t = useTheme();
   const days = Math.max(tripDays(trip), ...trip.items.map((i) => i.day), 1);
+  const [open, setOpen] = useState<string | null>(null);
   const [form, setForm] = useState<{ day: number; time: string; title: string; kind: ItemKind }>({ day: 1, time: "", title: "", kind: "activity" });
   const gems = gemsFor(trip.country).filter((g) => !trip.items.some((i) => i.gemId === g.id));
   const add = (item: Omit<PlanItem, "id">) => update((x) => ({ ...x, items: [...x.items, { ...item, id: uid() }] }));
@@ -52,27 +54,52 @@ export function PlanTab({ trip, update }: TabProps) {
       )}
       {Array.from({ length: days }, (_, k) => k + 1).map((d) => {
         const list = trip.items.filter((i) => i.day === d).sort((a, b) => (a.time ?? "99").localeCompare(b.time ?? "99"));
+        const date = trip.start ? new Date(Date.parse(trip.start + "T12:00:00") + (d - 1) * 864e5) : null;
+        const spend = list.reduce((a, i) => a + (i.cost ?? 0), 0);
         return (
-          <Card key={d} style={{ gap: 4 }}>
-            <Between>
-              <H3>Day {d}{trip.start ? ` · ${new Date(Date.parse(trip.start) + (d - 1) * 864e5).toDateString().slice(0, 10)}` : ""}</H3>
-              {list.length > 0 && <Button label="🗺️ Route" kind="ghost" small onPress={() => route(list)} />}
-            </Between>
-            {list.length ? list.map((i) => (
-              <View key={i.id} style={{ paddingVertical: 10, borderTopWidth: 1, borderTopColor: t.line, flexDirection: "row", alignItems: "center", gap: 10 }}>
-                <Text style={{ fontSize: 20 }}>{icon(i.kind)}</Text>
-                <View style={{ flex: 1 }}>
-                  <Strong>{i.title}</Strong>
-                  {(i.time || i.note || i.cost) ? <Muted style={{ fontSize: 13 }}>{[i.time, i.note, i.cost ? `${trip.currency} ${i.cost.toLocaleString()}` : ""].filter(Boolean).join(" · ")}</Muted> : null}
-                </View>
-                <Row gap={4}>
-                  <Pressable hitSlop={8} onPress={() => { tap(); move(i.id, d - 1); }} disabled={d === 1}><Text style={{ fontSize: 18, color: d === 1 ? t.line : t.muted, paddingHorizontal: 4 }}>↑</Text></Pressable>
-                  <Pressable hitSlop={8} onPress={() => { tap(); move(i.id, d + 1); }}><Text style={{ fontSize: 18, color: t.muted, paddingHorizontal: 4 }}>↓</Text></Pressable>
-                  <Pressable hitSlop={8} onPress={() => { tap(); remove(i.id); }}><Text style={{ fontSize: 16, color: t.muted, paddingHorizontal: 4 }}>✕</Text></Pressable>
-                </Row>
+          <View key={d} style={{ gap: 10 }}>
+            {/* Day header, like a ticket stub */}
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
+              <View style={{ width: 54, height: 54, borderRadius: 14, backgroundColor: d === 1 ? t.brand : t.surface, borderWidth: 1, borderColor: d === 1 ? t.brand : t.line, alignItems: "center", justifyContent: "center" }}>
+                <Text style={{ fontFamily: MONO, fontSize: 9, letterSpacing: 1, color: d === 1 ? "rgba(255,255,255,0.75)" : t.muted }}>DAY</Text>
+                <Text style={{ ...FONT.displayBold, fontSize: 22, lineHeight: 24, color: d === 1 ? "#fff" : t.ink }}>{d}</Text>
               </View>
-            )) : <Muted>Nothing planned yet. Free day?</Muted>}
-          </Card>
+              <View style={{ flex: 1 }}>
+                <Text style={{ ...FONT.bodyBold, fontSize: 16, color: t.ink }}>{date ? date.toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "short" }) : `Day ${d}`}</Text>
+                <Muted style={{ fontSize: 13 }}>{list.length ? `${list.length} ${list.length === 1 ? "plan" : "plans"}${spend ? ` · about ${trip.currency} ${spend.toLocaleString()}` : ""}` : "Free day"}</Muted>
+              </View>
+              {list.some((i) => i.kind !== "note") && (
+                <Pressable onPress={() => { tap(); route(list); }} style={{ borderRadius: 999, borderWidth: 1, borderColor: t.line, paddingHorizontal: 12, paddingVertical: 7 }}>
+                  <Text style={{ ...FONT.bodySemi, fontSize: 13, color: t.ink }}>🗺️ Route</Text>
+                </Pressable>
+              )}
+            </View>
+            {list.map((i, n) => (
+              <View key={i.id} style={{ flexDirection: "row", gap: 12, marginLeft: 6 }}>
+                <View style={{ width: 42, alignItems: "center" }}>
+                  <Text style={{ fontFamily: MONO, fontSize: 11.5, color: i.time ? t.ink : t.muted, fontWeight: "700" }}>{i.time ?? "—"}</Text>
+                  {n < list.length - 1 && <View style={{ flex: 1, width: 2, backgroundColor: t.line, marginTop: 4 }} />}
+                </View>
+                <Pressable onPress={() => setOpen(open === i.id ? null : i.id)} style={{ flex: 1, backgroundColor: t.surface, borderRadius: 16, borderWidth: 1, borderColor: open === i.id ? t.lineStrong : t.line, padding: 12, marginBottom: 6, gap: 6 }}>
+                  <View style={{ flexDirection: "row", gap: 10, alignItems: "flex-start" }}>
+                    <Text style={{ fontSize: 20 }}>{icon(i.kind)}</Text>
+                    <View style={{ flex: 1, gap: 2 }}>
+                      <Text style={{ ...FONT.bodySemi, fontSize: 15, color: t.ink }}>{i.title}</Text>
+                      {i.note ? <Muted style={{ fontSize: 13 }}>{i.note}</Muted> : null}
+                    </View>
+                    {i.cost ? <Text style={{ fontFamily: MONO, fontSize: 11.5, color: t.muted }}>{trip.currency} {i.cost.toLocaleString()}</Text> : null}
+                  </View>
+                  {open === i.id && (
+                    <Row gap={8} wrap>
+                      <Chip label="← Earlier day" onPress={() => { tap(); move(i.id, d - 1); }} />
+                      <Chip label="Later day →" onPress={() => { tap(); move(i.id, d + 1); }} />
+                      <Chip label="Remove" onPress={() => { tap(); remove(i.id); setOpen(null); }} />
+                    </Row>
+                  )}
+                </Pressable>
+              </View>
+            ))}
+          </View>
         );
       })}
       <Card style={{ gap: 12 }}>
