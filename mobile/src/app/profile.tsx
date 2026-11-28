@@ -6,6 +6,7 @@ import { Alert, Modal, Platform, Pressable, Switch, Text, TextInput, View } from
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ActionRow } from "@/components/ActionRow";
 import { AVATAR_EMOJI, Avatar } from "@/components/Avatar";
+import { PassportPage, Stamps } from "@/components/PassportPage";
 import { CountryPicker } from "@/components/CountryPicker";
 import { CurrencyPicker } from "@/components/CurrencyPicker";
 import { Button, Chip, Muted, Row, Screen, tap } from "@/components/ui";
@@ -25,7 +26,7 @@ export default function Profile() {
   const [name, setName] = useState(profile?.name ?? "");
   if (!profile) return null;
   const picks = profile.picks ?? picksFrom(profile.vibes, profile.interests);
-  const been = new Set(places.filter((p) => p.status === "been").map((p) => p.country)).size;
+  const beenList = Array.from(new Set(places.filter((p) => p.status === "been").map((p) => p.country)));
   const streak = travelStreak(places);
   const toggle = (id: string) => {
     const next = picks.includes(id) ? picks.filter((x) => x !== id) : [...picks, id];
@@ -42,24 +43,13 @@ export default function Profile() {
 
   return (
     <Screen header padBottom={60}>
-      {/* Header */}
-      <View style={{ alignItems: "center", gap: 10 }}>
-        <Pressable onPress={() => { tap(); setSheet(true); }} accessibilityLabel="Change profile picture">
-          <Avatar profile={profile} size={104} />
-          <View style={{ position: "absolute", right: 0, bottom: 2, backgroundColor: t.brand, borderRadius: 14, paddingHorizontal: 8, paddingVertical: 3, borderWidth: 2, borderColor: t.bg }}>
-            <Text style={{ ...FONT.bodySemi, fontSize: 11, color: t.onBrand }}>Edit</Text>
-          </View>
-        </Pressable>
-        <Text style={{ ...FONT.bodyBold, fontSize: 24, color: t.ink }}>{profile.name || "Traveller"}</Text>
-        <Muted>{flag(profile.passport)} {nameOf(profile.passport)} passport{profile.home && profile.home !== profile.passport ? ` · lives in ${nameOf(profile.home)}` : ""}</Muted>
-      </View>
-      <View style={{ flexDirection: "row", backgroundColor: t.surface, borderRadius: 18, borderWidth: 1, borderColor: t.line, paddingVertical: 14 }}>
-        {[[been, "countries"], [tripDocs.length, tripDocs.length === 1 ? "trip" : "trips"], [streak ? `🔥 ${streak}` : "0", "year streak"]].map(([n, l], i) => (
-          <Pressable key={String(l)} onPress={() => router.push(i === 1 ? "/trips" : "/map")} style={{ flex: 1, alignItems: "center", borderLeftWidth: i ? 1 : 0, borderLeftColor: t.line }}>
-            <Text style={{ ...FONT.bodyBold, fontSize: 20, color: t.ink }}>{n}</Text>
-            <Muted style={{ fontSize: 13 }}>{l}</Muted>
-          </Pressable>
-        ))}
+      <PassportPage profile={profile} been={beenList.length} trips={tripDocs.length} onPhoto={() => { tap(); setSheet(true); }} />
+      <View style={{ gap: 10 }}>
+        <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
+          <Text style={{ ...FONT.bodyBold, fontSize: 18, color: t.ink }}>Stamps</Text>
+          {streak > 0 && <Muted style={{ fontSize: 13 }}>🔥 {streak} {streak === 1 ? "year" : "years"} in a row</Muted>}
+        </View>
+        <Stamps codes={beenList} onPress={() => router.push("/map")} />
       </View>
 
       <Group title="About you">
