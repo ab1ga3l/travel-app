@@ -25,7 +25,7 @@ function mrz(p: Profile, been: number, trips: number) {
 }
 
 /** Fine wavy security lines, like the background of a real passport page. */
-function Guilloche({ color }: { color: string }) {
+export function Guilloche({ color }: { color: string }) {
   const lines = Array.from({ length: 14 }, (_, i) => {
     const y = 14 + i * 16, a = 6 + (i % 3) * 2;
     let d = `M0 ${y}`;

@@ -4,23 +4,52 @@ import { useEffect, useMemo, useState } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
 import { Avatar } from "@/components/Avatar";
 import { FadeIn } from "@/components/FadeIn";
-import { HomeHero } from "@/components/HomeHero";
+import { daypart, HomeHero } from "@/components/HomeHero";
 import { Icon } from "@/components/Icon";
 import { Poster } from "@/components/Poster";
 import { NextTripCard } from "@/components/TripCard";
 import { Badge, Between, Card, H2, Muted, Row, Screen, tap } from "@/components/ui";
 import { WorldMap } from "@/components/WorldMap";
 import { useApp, useVisaRow } from "@/lib/store";
+import { snapStreak } from "@/shared/badges";
 import { useMoney } from "@/lib/useMoney";
 import { COUNTRIES } from "@/shared/countries";
 import { matchScore } from "@/shared/match";
 import { countryPhoto } from "@/shared/photos";
-import { tripPhase } from "@/shared/tripTypes";
-import { flag, visaLabel, VISA_SOURCE, type VisaCode } from "@/shared/world";
+import { daysUntil, tripPhase, type TripDoc } from "@/shared/tripTypes";
+import { flag, nameOf, visaLabel, VISA_SOURCE, type VisaCode } from "@/shared/world";
+import type { Place } from "@/shared/types";
 import { FONT, tone, useTheme } from "@/theme";
 
 const kind = (v: VisaCode | undefined) => (v == null ? 9 : typeof v === "number" || v === "vf" ? 0 : v === "voa" ? 1 : v === "ev" || v === "eta" ? 2 : v === "vr" ? 3 : 9);
 const ease = (v: VisaCode | undefined) => [3, 3, 2, 1][kind(v)] ?? 1;
+
+type Nudge = { emoji: string; title: string; sub: string; go: string };
+
+/** The one thing that most needs doing right now, or nothing. */
+function nudgeFor(trip: TripDoc | undefined, visa: VisaCode | undefined, places: Place[]): Nudge | null {
+  if (trip) {
+    const d = daysUntil(trip.start);
+    const soon = d == null || d <= 120;
+    const k = kind(visa);
+    if (soon && k === 3) return { emoji: "🛂", title: `${nameOf(trip.country)} needs a visa`, sub: "Apply at the embassy 2–3 months before you fly. See what to prepare.", go: `/country/${trip.country}` };
+    if (soon && k === 2) return { emoji: "🛂", title: `Get your ${nameOf(trip.country)} eVisa`, sub: "Apply online before you fly. It's quick, but don't leave it late.", go: `/country/${trip.country}` };
+    if (!trip.start) return { emoji: "📅", title: `Pick dates for ${trip.name}`, sub: "Dates unlock the countdown, the checklist and flight prices.", go: `/trip/${trip.id}` };
+    if (trip.members.length < 2) return { emoji: "👯🏾", title: "Invite your friends", sub: `Share the code ${trip.code} and they join in seconds.`, go: `/trip/${trip.id}` };
+    if (trip.pot.target > 0) {
+      const paid = new Set(trip.pot.contributions.filter((c) => c.status === "confirmed").map((c) => c.memberId));
+      const owe = trip.members.find((m) => !paid.has(m.id));
+      if (owe) return { emoji: "💰", title: `${owe.name.split(" ")[0]} hasn't paid into the pot`, sub: "Send a reminder on WhatsApp from the Pot tab.", go: `/trip/${trip.id}` };
+    }
+    const open = trip.proposals.find((p) => !p.revealed);
+    if (open) return { emoji: "🗳️", title: `Vote open: ${open.title}`, sub: "Cast your vote before it closes.", go: `/trip/${trip.id}` };
+  }
+  const streak = snapStreak(places);
+  const today = new Date().toISOString().slice(0, 10);
+  const snappedToday = places.some((p) => (p.snaps ?? []).some((s) => s.at.slice(0, 10) === today));
+  if (streak > 0 && !snappedToday) return { emoji: "🔥", title: `Keep your ${streak}-day streak`, sub: "Add a snap today so it doesn't reset.", go: "/map" };
+  return null;
+}
 
 /** Counts up from 0 to `to` when it appears. */
 function CountUp({ to, style }: { to: number; style: object }) {
@@ -41,7 +70,8 @@ function CountUp({ to, style }: { to: number; style: object }) {
 
 export default function Home() {
   const t = useTheme();
-  const { profile, tripDocs } = useApp();
+  const { profile, tripDocs, places } = useApp();
+  const [hidden, setHidden] = useState<string | null>(null);
   const row = useVisaRow(profile?.passport);
   const { usd } = useMoney();
 
@@ -65,6 +95,9 @@ export default function Home() {
   if (!profile) return null;
   const first = profile.name.split(" ")[0] || "traveller";
   const next = tripDocs.filter((x) => tripPhase(x) !== "past").sort((a, b) => (a.start ?? "9").localeCompare(b.start ?? "9"))[0];
+  const part = daypart();
+  const hello = part === "morning" ? "Good morning" : part === "day" ? "Good afternoon" : "Good evening";
+  const nudge = nudgeFor(next, next ? (row[next.country] as VisaCode) : undefined, places);
   const tiles = [
     { n: counts[0], label: "visa-free", color: t.go },
     { n: counts[1], label: "on arrival", color: t.go },
@@ -74,11 +107,11 @@ export default function Home() {
   return (
     <Screen padBottom={150}>
       <FadeIn>
-        <HomeHero>
+        <HomeHero part={part}>
           <View style={{ flexDirection: "row", alignItems: "flex-end", justifyContent: "space-between", gap: 12 }}>
             <View style={{ flex: 1, gap: 4 }}>
-              <Text style={{ ...FONT.bodyMedium, fontSize: 15, color: "rgba(255,255,255,0.8)" }}>Hey {first} {flag(profile.passport)}</Text>
-              <Text style={{ ...FONT.displayBold, fontSize: 28, lineHeight: 32, color: "#fff" }}>Where are we going next?</Text>
+              <Text style={{ ...FONT.bodySemi, fontSize: 15, color: "#fff", textShadowColor: "rgba(0,0,0,0.6)", textShadowRadius: 8 }}>{hello}, {first} {flag(profile.passport)}</Text>
+              <Text style={{ ...FONT.displayBold, fontSize: 28, lineHeight: 32, color: "#fff", textShadowColor: "rgba(0,0,0,0.5)", textShadowRadius: 10 }}>Where are we going next?</Text>
             </View>
             <Pressable onPress={() => { tap(); router.push("/profile"); }} hitSlop={10} accessibilityLabel="Your profile">
               <Avatar profile={profile} size={44} ring={false} />
@@ -100,6 +133,21 @@ export default function Home() {
           <Icon name="arrow" color="#fff" size={22} />
         </Pressable>
       </FadeIn>
+
+      {nudge && hidden !== nudge.title && (
+        <FadeIn delay={180}>
+          <Pressable onPress={() => { tap(); router.push(nudge.go as never); }} style={{ flexDirection: "row", alignItems: "center", gap: 12, backgroundColor: t.surface, borderRadius: 18, borderWidth: 1, borderColor: t.line, padding: 14 }}>
+            <View style={{ width: 42, height: 42, borderRadius: 12, backgroundColor: t.surface2, alignItems: "center", justifyContent: "center" }}><Text style={{ fontSize: 21 }}>{nudge.emoji}</Text></View>
+            <View style={{ flex: 1, gap: 2 }}>
+              <Text style={{ ...FONT.bodySemi, fontSize: 15, color: t.ink }}>{nudge.title}</Text>
+              <Muted style={{ fontSize: 13 }}>{nudge.sub}</Muted>
+            </View>
+            <Pressable onPress={() => { tap(); setHidden(nudge.title); }} hitSlop={12} accessibilityLabel="Hide this reminder">
+              <Text style={{ fontSize: 18, color: t.muted }}>×</Text>
+            </Pressable>
+          </Pressable>
+        </FadeIn>
+      )}
 
       {next && <FadeIn delay={220}><NextTripCard trip={next} /></FadeIn>}
 

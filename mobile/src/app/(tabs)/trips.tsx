@@ -3,7 +3,8 @@ import { router } from "expo-router";
 import { useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import { ActionRow } from "@/components/ActionRow";
-import { NextTripCard, TripCard } from "@/components/TripCard";
+import { BoardingPass } from "@/components/BoardingPass";
+import { NextTripCard } from "@/components/TripCard";
 import { Empty, H1, Screen, tap } from "@/components/ui";
 import { useApp } from "@/lib/store";
 import { tripPhase, type TripDoc } from "@/shared/tripTypes";
@@ -52,7 +53,7 @@ export default function Trips() {
           </View>
           {groups[tab].length === 0
             ? <Empty emoji={tab === "past" ? "📸" : "🗓️"} title={tab === "past" ? "No past trips yet" : tab === "planning" ? "Nothing in planning" : "Nothing booked yet"} text={tab === "planning" ? "Trips without dates show here." : undefined} />
-            : groups[tab].map((x) => <TripCard key={x.id} t={x} />)}
+            : groups[tab].map((x) => <BoardingPass key={x.id} trip={x} />)}
           <ActionRow icon="key" title="Join a friend's trip" sub="Use the code they sent you" onPress={() => router.push("/join")} />
         </>
       )}

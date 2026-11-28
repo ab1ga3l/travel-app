@@ -19,6 +19,9 @@ export interface Expense { id: string; label: string; amount: number; paidBy: st
 export interface Proposal { id: string; title: string; detail?: string; kind: "activity" | "place" | "date" | "other"; deadline?: string; sealed: boolean; revealed?: boolean; createdBy: string; at: string; localVote?: "yes" | "no" | "abstain" }
 export interface CheckIn { id: string; at: string; message: string }
 
+export interface Signature { memberId: string; name: string; text: string; at: string }
+export interface TripSnap { uri: string; by: string; at: string }
+
 export interface ChatMsg { id: string; by: string; text: string; at: string; added?: number }
 
 export interface TripBrief {
@@ -53,6 +56,9 @@ export interface TripDoc {
   brief?: TripBrief;
   /** The crew's group chat, with Aviora. `by` is a member id, or "aviora". */
   chat?: ChatMsg[];
+  /** The trip's passport page: photos and the crew's signatures. */
+  snaps?: TripSnap[];
+  signatures?: Signature[];
   createdAt: string;
   updatedAt: string;
 }

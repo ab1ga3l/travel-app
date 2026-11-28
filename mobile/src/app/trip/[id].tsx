@@ -6,6 +6,7 @@ import { Poster } from "@/components/Poster";
 import { tripPill } from "@/components/TripCard";
 import { ChatTab } from "@/components/trip/ChatTab";
 import { CrewTab } from "@/components/trip/CrewTab";
+import { PageTab } from "@/components/trip/PageTab";
 import { PlanTab } from "@/components/trip/PlanTab";
 import { PotTab } from "@/components/trip/PotTab";
 import { ReadyTab } from "@/components/trip/ReadyTab";
@@ -16,19 +17,19 @@ import { Empty, Row, Screen, Segments, Stat } from "@/components/ui";
 import { useApp } from "@/lib/store";
 import { countryByCode } from "@/shared/countries";
 import { OCCASIONS } from "@/shared/site";
-import { potRaised, READY_ITEMS, type TripDoc } from "@/shared/tripTypes";
+import { potRaised, READY_ITEMS, tripPhase, type TripDoc } from "@/shared/tripTypes";
 import { nameOf } from "@/shared/world";
 import { FONT } from "@/theme";
 import { Text } from "react-native";
 
-const TABS = [["plan", "🗓️ Plan"], ["chat", "💬 Chat"], ["ready", "✅ Ready"], ["vote", "🗳️ Vote"], ["pot", "💰 Pot"], ["split", "🧾 Split"], ["safety", "🛡️ Safety"], ["crew", "👥 Crew"]] as [Tab, string][];
-type Tab = "plan" | "chat" | "ready" | "vote" | "pot" | "split" | "safety" | "crew";
+const TABS = [["plan", "🗓️ Plan"], ["page", "📖 Page"], ["chat", "💬 Chat"], ["ready", "✅ Ready"], ["vote", "🗳️ Vote"], ["pot", "💰 Pot"], ["split", "🧾 Split"], ["safety", "🛡️ Safety"], ["crew", "👥 Crew"]] as [Tab, string][];
+type Tab = "plan" | "page" | "chat" | "ready" | "vote" | "pot" | "split" | "safety" | "crew";
 
 export default function TripScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { tripDocs, session, saveTrip } = useApp();
   const trip = tripDocs.find((x) => x.id === id);
-  const [tab, setTab] = useState<Tab>("plan");
+  const [tab, setTab] = useState<Tab>(() => { const x = tripDocs.find((d) => d.id === id); return x && tripPhase(x) === "past" ? "page" : "plan"; });
   const latest = useRef(tripDocs);
   useEffect(() => { latest.current = tripDocs; }, [tripDocs]);
 
@@ -61,6 +62,7 @@ export default function TripScreen() {
       </Row>
       <View style={{ marginRight: -18 }}><Segments items={TABS} value={tab} onChange={setTab} /></View>
       {tab === "plan" && <PlanTab {...props} />}
+      {tab === "page" && <PageTab {...props} />}
       {tab === "chat" && <ChatTab {...props} />}
       {tab === "ready" && <ReadyTab {...props} />}
       {tab === "vote" && <VoteTab {...props} />}
