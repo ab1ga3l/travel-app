@@ -43,7 +43,8 @@ export function BoardingPass({ trip }: { trip: TripDoc }) {
   const occ = OCCASIONS.find((o) => o.id === trip.occasion);
   const ready = readyPct(trip);
   const pot = trip.pot.target ? Math.min(100, Math.round((potRaised(trip) / trip.pot.target) * 100)) : null;
-  const date = trip.start ? `${fmt(trip.start)}${trip.end ? ` – ${fmt(trip.end)}` : ""}` : trip.month ? `${MONTHS[trip.month - 1]} · flexible` : "Not set";
+  const fl = (trip.flights ?? [])[0];
+  const date = fl?.departs ? `${fmt(fl.departs.slice(0, 10))} · ${fl.departs.slice(11, 16)}` : trip.start ? `${fmt(trip.start)}${trip.end ? ` – ${fmt(trip.end)}` : ""}` : trip.month ? `${MONTHS[trip.month - 1]} · flexible` : "Not set";
   const boarding = phase === "now" ? "On the trip" : phase === "past" ? "Landed" : d != null && d >= 0 ? (d === 0 ? "Today" : `In ${d} ${d === 1 ? "day" : "days"}`) : "Pick dates";
   const paper = t.surface, ink = t.ink, faint = t.muted;
   const label = { fontFamily: MONO, fontSize: 9.5, letterSpacing: 0.8, color: faint } as const;
@@ -61,7 +62,7 @@ export function BoardingPass({ trip }: { trip: TripDoc }) {
         {/* Route */}
         <View style={{ paddingHorizontal: 16, paddingTop: 14, flexDirection: "row", alignItems: "center" }}>
           <View style={{ flex: 1 }}>
-            <Text style={{ ...FONT.displayBold, fontSize: 34, color: ink, letterSpacing: 1 }}>{from}</Text>
+            <Text style={{ ...FONT.displayBold, fontSize: 34, color: ink, letterSpacing: 1 }}>{fl?.from ?? from}</Text>
             <Text numberOfLines={1} style={{ ...FONT.body, fontSize: 13, color: faint }}>{nameOf(from)}</Text>
           </View>
           <View style={{ alignItems: "center", paddingHorizontal: 8, flex: 1 }}>
@@ -70,9 +71,10 @@ export function BoardingPass({ trip }: { trip: TripDoc }) {
               <Text style={{ fontSize: 16, marginHorizontal: 6, color: t.brandText }}>✈</Text>
               <View style={{ flex: 1, borderTopWidth: 1.5, borderStyle: "dashed", borderColor: faint }} />
             </View>
+            {fl?.number ? <Text style={{ fontFamily: MONO, fontSize: 11, color: faint, marginTop: 4 }}>{fl.number}</Text> : null}
           </View>
           <View style={{ flex: 1, alignItems: "flex-end" }}>
-            <Text style={{ ...FONT.displayBold, fontSize: 34, color: ink, letterSpacing: 1 }}>{trip.country}</Text>
+            <Text style={{ ...FONT.displayBold, fontSize: 34, color: ink, letterSpacing: 1 }}>{fl?.to ?? trip.country}</Text>
             <Text numberOfLines={1} style={{ ...FONT.body, fontSize: 13, color: faint }}>{nameOf(trip.country)}</Text>
           </View>
         </View>

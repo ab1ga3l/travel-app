@@ -12,6 +12,7 @@ import { Badge, Between, Card, H2, Muted, Row, Screen, tap } from "@/components/
 import { WorldMap } from "@/components/WorldMap";
 import { useApp, useVisaRow } from "@/lib/store";
 import { snapStreak } from "@/shared/badges";
+import { dueDate, dueLabel, prepSteps } from "@/shared/travel";
 import { useMoney } from "@/lib/useMoney";
 import { COUNTRIES } from "@/shared/countries";
 import { matchScore } from "@/shared/match";
@@ -29,6 +30,16 @@ type Nudge = { emoji: string; title: string; sub: string; go: string };
 /** The one thing that most needs doing right now, or nothing. */
 function nudgeFor(trip: TripDoc | undefined, visa: VisaCode | undefined, places: Place[]): Nudge | null {
   if (trip) {
+    // A dated step from the trip's "before you fly" plan that's due soon or overdue.
+    const me = trip.members.find((m) => m.role === "owner") ?? trip.members[0];
+    if (trip.start && me) {
+      const step = prepSteps(trip, me.passport, visa).find((st) => {
+        if (trip.checklist[me.id]?.[st.id]) return false;
+        const due = dueDate(trip, st);
+        return !!due && due.getTime() - Date.now() < 21 * 864e5;
+      });
+      if (step) return { emoji: step.emoji, title: step.title, sub: `${dueLabel(dueDate(trip, step))} · ${nameOf(trip.country)} trip`, go: `/trip/${trip.id}` };
+    }
     const d = daysUntil(trip.start);
     const soon = d == null || d <= 120;
     const k = kind(visa);

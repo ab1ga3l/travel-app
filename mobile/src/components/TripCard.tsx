@@ -2,7 +2,10 @@ import { router } from "expo-router";
 import { Pressable, Text, View } from "react-native";
 import { Icon } from "./Icon";
 import { countryByCode } from "@/shared/countries";
-import { daysUntil, potRaised, READY_ITEMS, tripPhase, type TripDoc } from "@/shared/tripTypes";
+import { daysUntil, potRaised, tripPhase, type TripDoc } from "@/shared/tripTypes";
+import { prepSteps } from "@/shared/travel";
+import type { VisaCode } from "@/shared/world";
+import { visaRow } from "@/lib/store";
 import { countryPhoto } from "@/shared/photos";
 import { nameOf } from "@/shared/world";
 import { FONT, useTheme } from "@/theme";
@@ -50,10 +53,15 @@ export function TripCard({ t }: { t: TripDoc }) {
   );
 }
 
-/** Share of everyone's checklist ticked off, 0–100. */
+/** Share of everyone's "before you fly" steps ticked off, 0–100. */
 export function readyPct(trip: TripDoc) {
-  const done = trip.members.reduce((a, m) => a + READY_ITEMS.filter((i) => trip.checklist[m.id]?.[i.id]).length, 0);
-  return Math.round((done / Math.max(1, trip.members.length * READY_ITEMS.length)) * 100);
+  let done = 0, total = 0;
+  for (const m of trip.members) {
+    const steps = prepSteps(trip, m.passport, visaRow(m.passport)[trip.country] as VisaCode);
+    total += steps.length;
+    done += steps.filter((st) => trip.checklist[m.id]?.[st.id]).length;
+  }
+  return total ? Math.round((done / total) * 100) : 0;
 }
 
 /** What to do next on this trip, in a few words. */

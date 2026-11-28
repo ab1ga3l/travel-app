@@ -3,13 +3,14 @@ import { Stack, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { View } from "react-native";
 import { Poster } from "@/components/Poster";
-import { tripPill } from "@/components/TripCard";
+import { readyPct, tripPill } from "@/components/TripCard";
 import { ChatTab } from "@/components/trip/ChatTab";
 import { CrewTab } from "@/components/trip/CrewTab";
 import { PageTab } from "@/components/trip/PageTab";
 import { PlanTab } from "@/components/trip/PlanTab";
 import { PotTab } from "@/components/trip/PotTab";
 import { ReadyTab } from "@/components/trip/ReadyTab";
+import { TravelTab } from "@/components/trip/TravelTab";
 import { SafetyPanel } from "@/components/trip/SafetyPanel";
 import { SplitTab } from "@/components/trip/SplitTab";
 import { VoteTab } from "@/components/trip/VoteTab";
@@ -17,13 +18,13 @@ import { Empty, Row, Screen, Segments, Stat } from "@/components/ui";
 import { useApp } from "@/lib/store";
 import { countryByCode } from "@/shared/countries";
 import { OCCASIONS } from "@/shared/site";
-import { potRaised, READY_ITEMS, tripPhase, type TripDoc } from "@/shared/tripTypes";
+import { potRaised, tripPhase, type TripDoc } from "@/shared/tripTypes";
 import { nameOf } from "@/shared/world";
 import { FONT } from "@/theme";
 import { Text } from "react-native";
 
-const TABS = [["plan", "🗓️ Plan"], ["page", "📖 Page"], ["chat", "💬 Chat"], ["ready", "✅ Ready"], ["vote", "🗳️ Vote"], ["pot", "💰 Pot"], ["split", "🧾 Split"], ["safety", "🛡️ Safety"], ["crew", "👥 Crew"]] as [Tab, string][];
-type Tab = "plan" | "page" | "chat" | "ready" | "vote" | "pot" | "split" | "safety" | "crew";
+const TABS = [["plan", "🗓️ Plan"], ["page", "📖 Page"], ["travel", "✈️ Travel"], ["ready", "✅ Before you fly"], ["chat", "💬 Chat"], ["vote", "🗳️ Vote"], ["pot", "💰 Pot"], ["split", "🧾 Split"], ["safety", "🛡️ Safety"], ["crew", "👥 Crew"]] as [Tab, string][];
+type Tab = "plan" | "page" | "travel" | "chat" | "ready" | "vote" | "pot" | "split" | "safety" | "crew";
 
 export default function TripScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -46,7 +47,7 @@ export default function TripScreen() {
   const uid = session?.user.id;
   const me = trip.members.find((m) => uid && m.userId === uid) ?? trip.members.find((m) => m.role === "owner") ?? trip.members[0];
   const canManage = me.role === "owner" || me.role === "treasurer";
-  const readyPct = Math.round((trip.members.reduce((a, m) => a + READY_ITEMS.filter((i) => trip.checklist[m.id]?.[i.id]).length, 0) / Math.max(1, trip.members.length * READY_ITEMS.length)) * 100);
+  const ready = readyPct(trip);
   const occ = OCCASIONS.find((o) => o.id === trip.occasion);
   const props = { trip, me, canManage, update };
 
@@ -57,12 +58,13 @@ export default function TripScreen() {
         sub={<Text style={{ ...FONT.bodyMedium, fontSize: 13.5, color: "rgba(244,241,234,0.85)" }}>{nameOf(trip.country)}{trip.start ? ` · ${trip.start}${trip.end ? ` → ${trip.end}` : ""}` : ""}{occ && occ.id !== "none" ? ` · ${occ.emoji} ${occ.label}` : ""}</Text>} />
       <Row gap={10}>
         <Stat value={trip.members.length} label="in the crew" />
-        <Stat value={`${readyPct}%`} label="ready to fly" />
+        <Stat value={`${ready}%`} label="ready to fly" />
         <Stat value={trip.pot.target ? `${Math.round((potRaised(trip) / trip.pot.target) * 100)}%` : "—"} label="pot filled" />
       </Row>
       <View style={{ marginRight: -18 }}><Segments items={TABS} value={tab} onChange={setTab} /></View>
       {tab === "plan" && <PlanTab {...props} />}
       {tab === "page" && <PageTab {...props} />}
+      {tab === "travel" && <TravelTab {...props} />}
       {tab === "chat" && <ChatTab {...props} />}
       {tab === "ready" && <ReadyTab {...props} />}
       {tab === "vote" && <VoteTab {...props} />}

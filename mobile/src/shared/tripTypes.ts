@@ -23,6 +23,9 @@ export interface CheckIn { id: string; at: string; message: string }
 export interface Signature { memberId: string; name: string; text: string; at: string }
 export interface TripSnap { uri: string; by: string; at: string }
 
+export interface Flight { id: string; airline?: string; number?: string; from: string; to: string; departs?: string; arrives?: string; ref?: string; addedBy: string }
+export interface Stay { id: string; name: string; area?: string; checkIn?: string; checkOut?: string; pricePerNight?: number; link?: string; ref?: string; status: "option" | "booked"; votes: string[]; addedBy: string }
+
 export interface ChatMsg { id: string; by: string; text: string; at: string; added?: number }
 
 export interface TripBrief {
@@ -60,6 +63,8 @@ export interface TripDoc {
   /** The trip's passport page: photos and the crew's signatures. */
   snaps?: TripSnap[];
   signatures?: Signature[];
+  flights?: Flight[];
+  stays?: Stay[];
   createdAt: string;
   updatedAt: string;
 }

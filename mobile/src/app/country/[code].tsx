@@ -9,6 +9,7 @@ import { useMoney } from "@/lib/useMoney";
 import { countryByCode } from "@/shared/countries";
 import { EXTRAS } from "@/shared/countryExtras";
 import { gemsFor } from "@/shared/gems";
+import { localTime, multiZone, timeDiff } from "@/shared/travel";
 import { countryPhoto } from "@/shared/photos";
 import { vibeInfo } from "@/shared/site";
 import { nameOf, visaLabel, type VisaCode } from "@/shared/world";
@@ -57,6 +58,9 @@ export default function CountryScreen() {
           <Between><Strong>Visa for your passport</Strong><Badge label={v.label} t={v.tone} /></Between>
           <Button label="Full visa checklist" kind="ghost" small onPress={() => router.push("/visa")} />
         </Card>
+      )}
+      {localTime(cc) && (
+        <Muted style={{ fontSize: 14 }}>🕐 It's {localTime(cc)} in {multiZone(cc) ? c.capital : c.name}{profile && (profile.home ?? profile.passport) !== cc ? ` · ${timeDiff(profile.home ?? profile.passport, cc) ?? ""}` : ""}</Muted>
       )}
       <Row gap={10}><Button label="＋ Plan a trip here" onPress={() => router.push(`/trip/new?country=${cc}`)} /></Row>
 

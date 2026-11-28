@@ -50,7 +50,7 @@ export interface GroupRule {
   payment: string;
 }
 
-const COMMON_DOCS = [
+export const COMMON_DOCS = [
   "Passport valid for at least 3–6 months after your return, with blank pages",
   "Recent passport photos in the required size",
   "Bank statements for the last 6 months showing steady income",
