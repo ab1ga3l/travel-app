@@ -30,7 +30,7 @@ export function PlanTab({ trip, update }: TabProps) {
     <div className="stack-lg">
       {b && (
         <section className="card glow" style={{ gap: 14 }}>
-          <div className="between"><span className="eyebrow">{b.by === "aviora" ? "✨ Planned by Aviora" : "Starter plan"}</span>{perPerson > 0 && <span className="badge tone-free">{trip.currency} {perPerson.toLocaleString()} each</span>}</div>
+          <div className="between"><span className="eyebrow">{b.by === "aviora" ? "Planned by Aviora" : "Starter plan"}</span>{perPerson > 0 && <span className="badge tone-free">{trip.currency} {perPerson.toLocaleString()} each</span>}</div>
           <p>{b.summary}</p>
           {b.budget.length > 0 && (
             <div className="stack" style={{ gap: 6 }}>

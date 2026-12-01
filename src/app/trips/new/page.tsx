@@ -98,7 +98,7 @@ function NewTrip() {
       <div className="card glow" style={{ gap: 12 }}>
         <textarea value={text} maxLength={2000} onChange={(e) => setText(e.target.value)} rows={6} autoFocus aria-label="Describe your trip"
           placeholder="e.g. My 25th birthday in Zanzibar with 4 girls in February. Beach, boat parties and good food, about KES 80,000 each." />
-        <button type="button" className="btn btn-sun" disabled={busy} onClick={build} style={{ justifySelf: "stretch" }}>{busy ? `✨ ${APP.assistant} is building your trip…` : "✨ Build my trip"}</button>
+        <button type="button" className="btn btn-sun" disabled={busy} onClick={build} style={{ justifySelf: "stretch" }}>{busy ? `${APP.assistant} is building your trip…` : "Build my trip"}</button>
         {msg && <p role="status" className="muted" style={{ fontSize: "0.9rem" }}>{msg}</p>}
       </div>
       {!text && (

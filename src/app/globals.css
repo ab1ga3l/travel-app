@@ -298,7 +298,9 @@ textarea { min-height: 100px; resize: vertical; }
 /* Aviora: a floating button on the right, always one tap away. */
 .ava-fab { position: fixed; right: max(18px, env(safe-area-inset-right)); bottom: 24px; z-index: 45; display: inline-flex; align-items: center; gap: 8px; padding: 12px 18px 12px 14px; border-radius: 999px; background: var(--brand); color: var(--on-brand); font-weight: 700; font-family: var(--display); box-shadow: 0 14px 34px -10px var(--glow), 0 0 0 1px color-mix(in srgb, var(--on-brand) 12%, transparent); transition: transform 0.15s; }
 .ava-fab:hover { transform: translateY(-2px); }
-.ava-fab span[aria-hidden] { font-size: 1.15rem; }
+.ava-mark .ava-moon { transform-origin: 12px 12px; animation: ava-orbit 6s linear infinite; }
+@keyframes ava-orbit { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .ava-mark .ava-moon { animation: none; } }
 @media (max-width: 900px) {
   .ava-fab { bottom: calc(var(--nav-h) + 14px + env(safe-area-inset-bottom)); padding: 12px; }
   .ava-fab-label { display: none; }

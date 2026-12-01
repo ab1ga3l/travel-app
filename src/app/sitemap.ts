@@ -10,7 +10,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
   const now = new Date();
   const u = (p: string) => ({ url: `${APP.url}${p}`, lastModified: now });
   return [
-    ...["", "/discover", "/visa", "/community", "/deals", "/about", "/partners"].map(u),
+    ...["", "/discover", "/visa", "/community", "/deals", "/about", "/partners", "/teams"].map(u),
     ...COUNTRIES.map((c) => u(`/discover/${c.slug}`)),
     ...GEMS.map((g) => u(`/gems/${g.id}`)),
     ...FROM.flatMap((f) => TO.filter((t) => t !== f).map((t) => u(`/visa/${f}/${t}`))),

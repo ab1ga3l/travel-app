@@ -52,6 +52,7 @@ function Root() {
           <Stack.Screen name="(tabs)" />
           <Stack.Screen name="trip/[id]" options={{ headerShown: true, title: "" }} />
           <Stack.Screen name="trip/new" options={{ headerShown: true, title: "Plan a trip", presentation: "modal" }} />
+          <Stack.Screen name="team/new" options={{ headerShown: true, title: "Company retreat", presentation: "modal" }} />
           <Stack.Screen name="join" options={{ headerShown: true, title: "Join a trip", presentation: "modal" }} />
           <Stack.Screen name="country/[code]" options={{ headerShown: true, title: "" }} />
           <Stack.Screen name="profile" options={{ headerShown: true, title: "Profile" }} />

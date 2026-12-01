@@ -39,6 +39,7 @@ export default function Trips() {
           <Empty emoji="🧳" title="No trips yet" text="Describe a trip and Aviora plans it, or join your friends with their code." />
           <ActionRow icon="aviora" title="Plan a trip" sub="Describe it and Aviora builds it" primary onPress={() => router.push("/trip/new")} />
           <ActionRow icon="key" title="Join a friend's trip" sub="Use the code they sent you" onPress={() => router.push("/join")} />
+          <ActionRow icon="briefcase" title="Plan a company retreat" sub="For teams: attendees, visas, budget, duty of care" onPress={() => router.push("/team/new")} />
         </View>
       ) : (
         <>
@@ -55,6 +56,7 @@ export default function Trips() {
             ? <Empty emoji={tab === "past" ? "📸" : "🗓️"} title={tab === "past" ? "No past trips yet" : tab === "planning" ? "Nothing in planning" : "Nothing booked yet"} text={tab === "planning" ? "Trips without dates show here." : undefined} />
             : groups[tab].map((x) => <BoardingPass key={x.id} trip={x} />)}
           <ActionRow icon="key" title="Join a friend's trip" sub="Use the code they sent you" onPress={() => router.push("/join")} />
+          <ActionRow icon="briefcase" title="Plan a company retreat" sub="For teams: attendees, visas, budget, duty of care" onPress={() => router.push("/team/new")} />
         </>
       )}
     </Screen>

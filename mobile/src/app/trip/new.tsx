@@ -130,6 +130,7 @@ export default function NewTrip() {
         )}
 
         <View style={{ gap: 10, marginTop: 6 }}>
+          <ActionRow icon="briefcase" title="Plan a company retreat" sub="Attendees, visas, budget and duty of care in one place" onPress={() => router.replace("/team/new")} />
           <ActionRow icon="key" title="Join a friend's trip" sub="Use the code they sent you" onPress={() => router.replace("/join")} />
           <ActionRow icon="edit" title="Fill it in myself" sub="Pick the place, dates and budget" onPress={() => setManual(true)} />
           <ActionRow icon="home" title="Back to home" sub="See where your passport can take you" onPress={() => (router.canDismiss() ? router.dismissAll() : router.replace("/"))} />

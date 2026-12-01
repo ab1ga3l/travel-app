@@ -68,7 +68,7 @@ export default function Move() {
         )}
         <div className="row">
           {step > 0 && <button type="button" className="btn btn-ghost" onClick={() => setStep(step - 1)}>Back</button>}
-          {step >= 2 && <button type="button" className="btn btn-sun" onClick={() => setStep(step + 1)}>{step === 3 ? "Build my move plan ✨" : "Next"}</button>}
+          {step >= 2 && <button type="button" className="btn btn-sun" onClick={() => setStep(step + 1)}>{step === 3 ? "Build my move plan" : "Next"}</button>}
         </div>
       </div>
     );

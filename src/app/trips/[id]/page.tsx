@@ -92,7 +92,7 @@ function TripView() {
 
       <div className="row">
         {c && <Link href={`/discover/${c.slug}`} className="btn btn-ghost btn-sm">About {nameOf(trip.country)} →</Link>}
-        <Link href={`/ask?q=${encodeURIComponent(`Help me plan ${trip.name} in ${nameOf(trip.country)}`)}`} className="btn btn-ghost btn-sm">✨ Ask Aviora about this trip</Link>
+        <Link href={`/ask?q=${encodeURIComponent(`Help me plan ${trip.name} in ${nameOf(trip.country)}`)}`} className="btn btn-ghost btn-sm">Ask Aviora about this trip</Link>
         <Link href="/deals" className="btn btn-ghost btn-sm">Stays & flights deals</Link>
       </div>
     </div>

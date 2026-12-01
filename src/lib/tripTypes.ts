@@ -8,6 +8,16 @@ export interface Member {
   passport: string; // ISO2
   userId?: string; // set when the member has an account and joined with the code
   role: "owner" | "treasurer" | "member";
+  /** Company retreats: details each attendee fills in once. No passport numbers are stored. */
+  email?: string;
+  department?: string;
+  status?: "invited" | "confirmed" | "declined";
+  passportExpiry?: string; // YYYY-MM-DD
+  dietary?: string;
+  shirt?: string;
+  room?: string;
+  emergencyName?: string;
+  emergencyPhone?: string;
 }
 
 export type ItemKind = "activity" | "stay" | "flight" | "transport" | "food" | "event" | "note";
@@ -17,7 +27,10 @@ export interface Contribution { id: string; memberId: string; amount: number; me
 export interface Spend { id: string; label: string; amount: number; category: string; byMemberId: string; at: string }
 export interface Expense { id: string; label: string; amount: number; paidBy: string; split: "equal" | Record<string, number>; at: string }
 export interface Proposal { id: string; title: string; detail?: string; kind: "activity" | "place" | "date" | "other"; deadline?: string; sealed: boolean; revealed?: boolean; createdBy: string; at: string; localVote?: "yes" | "no" | "abstain" }
-export interface CheckIn { id: string; at: string; message: string }
+export interface CheckIn { id: string; at: string; message: string; by?: string }
+export interface Announcement { id: string; text: string; at: string; by: string }
+/** Set when the trip is a company retreat. */
+export interface TeamInfo { company: string; budgetPerHead?: number; approver?: string; purpose?: string }
 
 export interface Signature { memberId: string; name: string; text: string; at: string }
 export interface TripSnap { uri: string; by: string; at: string }
@@ -63,6 +76,8 @@ export interface TripDoc {
   snaps?: TripSnap[];
   signatures?: Signature[];
   flights?: Flight[];
+  team?: TeamInfo;
+  announcements?: Announcement[];
   stays?: Stay[];
   createdAt: string;
   updatedAt: string;

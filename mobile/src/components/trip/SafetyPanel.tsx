@@ -19,7 +19,7 @@ export const SAFETY_TIPS = [
 ];
 const KEY = "tk-safety-contact";
 
-export function SafetyPanel({ trip, update, country }: { trip?: TripDoc; update?: (fn: (t: TripDoc) => TripDoc) => Promise<void>; country?: string }) {
+export function SafetyPanel({ trip, update, country, me }: { trip?: TripDoc; update?: (fn: (t: TripDoc) => TripDoc) => Promise<void>; country?: string; me?: string }) {
   const t = useTheme();
   const dest = trip?.country ?? country ?? "KE";
   const sos = emergencyFor(dest);
@@ -46,7 +46,7 @@ export function SafetyPanel({ trip, update, country }: { trip?: TripDoc; update?
   };
   const send = (kind: "arrived" | "plan" | "help") => {
     const m = msg(kind);
-    update?.((x) => ({ ...x, safety: { ...x.safety, checkIns: [{ id: uid(), at: new Date().toISOString(), message: m }, ...x.safety.checkIns].slice(0, 30) } }));
+    update?.((x) => ({ ...x, safety: { ...x.safety, checkIns: [{ id: uid(), at: new Date().toISOString(), message: m, by: me }, ...x.safety.checkIns].slice(0, 30) } }));
     openWhatsApp(m, contact.phone);
   };
   const call = (n: string) => Linking.openURL(`tel:${n.replace(/[^\d+]/g, "")}`).catch(() => {});

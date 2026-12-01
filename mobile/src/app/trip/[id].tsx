@@ -11,6 +11,7 @@ import { PlanTab } from "@/components/trip/PlanTab";
 import { PotTab } from "@/components/trip/PotTab";
 import { ReadyTab } from "@/components/trip/ReadyTab";
 import { TravelTab } from "@/components/trip/TravelTab";
+import { TeamTab } from "@/components/trip/TeamTab";
 import { SafetyPanel } from "@/components/trip/SafetyPanel";
 import { SplitTab } from "@/components/trip/SplitTab";
 import { VoteTab } from "@/components/trip/VoteTab";
@@ -24,13 +25,13 @@ import { FONT } from "@/theme";
 import { Text } from "react-native";
 
 const TABS = [["plan", "🗓️ Plan"], ["page", "📖 Page"], ["travel", "✈️ Travel"], ["ready", "✅ Before you fly"], ["chat", "💬 Chat"], ["vote", "🗳️ Vote"], ["pot", "💰 Pot"], ["split", "🧾 Split"], ["safety", "🛡️ Safety"], ["crew", "👥 Crew"]] as [Tab, string][];
-type Tab = "plan" | "page" | "travel" | "chat" | "ready" | "vote" | "pot" | "split" | "safety" | "crew";
+type Tab = "team" | "plan" | "page" | "travel" | "chat" | "ready" | "vote" | "pot" | "split" | "safety" | "crew";
 
 export default function TripScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { tripDocs, session, saveTrip } = useApp();
   const trip = tripDocs.find((x) => x.id === id);
-  const [tab, setTab] = useState<Tab>(() => { const x = tripDocs.find((d) => d.id === id); return x && tripPhase(x) === "past" ? "page" : "plan"; });
+  const [tab, setTab] = useState<Tab>(() => { const x = tripDocs.find((d) => d.id === id); return x?.team ? "team" : x && tripPhase(x) === "past" ? "page" : "plan"; });
   const latest = useRef(tripDocs);
   useEffect(() => { latest.current = tripDocs; }, [tripDocs]);
 
@@ -61,8 +62,9 @@ export default function TripScreen() {
         <Stat value={`${ready}%`} label="ready to fly" />
         <Stat value={trip.pot.target ? `${Math.round((potRaised(trip) / trip.pot.target) * 100)}%` : "—"} label="pot filled" />
       </Row>
-      <View style={{ marginRight: -18 }}><Segments items={TABS} value={tab} onChange={setTab} /></View>
+      <View style={{ marginRight: -18 }}><Segments items={trip.team ? [["team", "🏢 Team"], ...TABS] as [Tab, string][] : TABS} value={tab} onChange={setTab} /></View>
       {tab === "plan" && <PlanTab {...props} />}
+      {tab === "team" && trip.team && <TeamTab {...props} />}
       {tab === "page" && <PageTab {...props} />}
       {tab === "travel" && <TravelTab {...props} />}
       {tab === "chat" && <ChatTab {...props} />}
@@ -70,7 +72,7 @@ export default function TripScreen() {
       {tab === "vote" && <VoteTab {...props} />}
       {tab === "pot" && <PotTab {...props} />}
       {tab === "split" && <SplitTab {...props} />}
-      {tab === "safety" && <SafetyPanel trip={trip} update={update} />}
+      {tab === "safety" && <SafetyPanel trip={trip} update={update} me={me.id} />}
       {tab === "crew" && <CrewTab {...props} />}
     </Screen>
   );

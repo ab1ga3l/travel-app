@@ -55,7 +55,7 @@ export function AssistantChat() {
   return (
     <div className="stack-lg fade-in" style={{ maxWidth: 860 }}>
       <div className="stack" style={{ gap: 10 }}>
-        <span className="eyebrow">✨ {nick} · {APP.assistantMeaning}</span>
+        <span className="eyebrow">{nick} · {APP.assistantMeaning}</span>
         <h1>Ask me <span className="gradient-text">anything travel.</span></h1>
         <p className="muted">Visas for your passport, what to pack in your bank statement, where to party or hike this month, and whether you could live there. I check official sources for the latest rules.</p>
       </div>

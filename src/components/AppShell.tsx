@@ -6,7 +6,7 @@ import { APP } from "@/lib/site";
 import { useApp } from "@/lib/store";
 
 const TABS = [
-  { href: "/", label: "Home", ico: "✦" },
+  { href: "/", label: "Home", ico: "🏠" },
   { href: "/discover", label: "Explore", ico: "🧭" },
   { href: "/trips", label: "Trips", ico: "🧳" },
   { href: "/map", label: "My map", ico: "🗺️" },
@@ -16,6 +16,7 @@ const MORE = [
   { href: "/community", label: "Community", ico: "💬" },
   { href: "/events", label: "Events", ico: "🎉" },
   { href: "/move", label: "Move abroad", ico: "🏡" },
+  { href: "/teams", label: "For teams", ico: "💼" },
   { href: "/safety", label: "Safety", ico: "🛟" },
   { href: "/pocket", label: "Pocket (offline)", ico: "📴" },
   { href: "/deals", label: "Deals", ico: "🎟️" },
@@ -81,7 +82,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
       {!path.startsWith("/ask") && (
         <Link href="/ask" className="ava-fab" aria-label={`Ask ${assistantName}, your travel assistant`}>
-          <span aria-hidden="true">✨</span><span className="ava-fab-label">{assistantName}</span>
+          <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" className="ava-mark"><circle cx="12" cy="12" r="8.5" stroke="currentColor" strokeOpacity="0.45" strokeWidth="1.6" fill="none" /><circle cx="12" cy="12" r="4" fill="currentColor" /><g className="ava-moon"><circle cx="12" cy="3.5" r="2.2" fill="currentColor" /></g></svg><span className="ava-fab-label">{assistantName}</span>
         </Link>
       )}
 
