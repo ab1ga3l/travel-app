@@ -2,7 +2,8 @@
 import { router } from "expo-router";
 import { useMemo, useState } from "react";
 import { Linking, Pressable, ScrollView, Text, View } from "react-native";
-import { Button, Card, Empty, H3, Muted, Row, Screen, tap } from "@/components/ui";
+import { MONO } from "@/components/BoardingPass";
+import { Empty, Muted, Row, Screen, tap } from "@/components/ui";
 import { useApp } from "@/lib/store";
 import { EVENTS, eventSearchUrl } from "@/shared/events";
 import { tagsFor } from "@/shared/interestTags";
@@ -34,20 +35,26 @@ export default function Events() {
         ))}
       </ScrollView>
       {list.length === 0 ? <Empty emoji="🎉" title="Nothing that month yet." text="Try another month." /> : list.map((e) => (
-        <Card key={e.name} style={{ gap: 8 }}>
-          <Row gap={10}>
-            <Text style={{ fontSize: 28 }}>{flag(e.country)}</Text>
-            <View style={{ flex: 1 }}>
-              <H3>{e.name}</H3>
-              <Muted style={{ fontSize: 13 }}>{e.city}, {nameOf(e.country)} · {e.months.map((m) => MONTHS[m - 1]).join(", ")}</Muted>
-            </View>
-          </Row>
-          <Text style={{ ...FONT.body, fontSize: 15, lineHeight: 21, color: t.ink }}>{e.blurb}</Text>
-          <Row gap={8}>
-            <Button label="Plan a trip around it" small onPress={() => router.push(`/trip/new?country=${e.country}&month=${e.months[0]}&name=${encodeURIComponent(e.name)}`)} />
-            <Button label="Check dates" kind="ghost" small onPress={() => Linking.openURL(eventSearchUrl(e))} />
-          </Row>
-        </Card>
+        <View key={e.name} style={{ flexDirection: "row", backgroundColor: t.surface, borderRadius: 18, borderWidth: 1, borderColor: t.line, overflow: "hidden" }}>
+          {/* Ticket stub: the month */}
+          <View style={{ width: 74, backgroundColor: t.brand, alignItems: "center", justifyContent: "center", paddingVertical: 14, gap: 2 }}>
+            <Text style={{ fontFamily: MONO, fontSize: 10, letterSpacing: 1, color: "rgba(255,255,255,0.7)" }}>USUALLY</Text>
+            <Text style={{ ...FONT.displayBold, fontSize: 22, color: "#fff" }}>{MONTHS[e.months[0] - 1].toUpperCase()}</Text>
+            {e.months.length > 1 && <Text style={{ fontFamily: MONO, fontSize: 10, color: "rgba(255,255,255,0.7)" }}>+{e.months.length - 1} MORE</Text>}
+            <Text style={{ fontSize: 22, marginTop: 6 }}>{flag(e.country)}</Text>
+          </View>
+          {/* Perforation */}
+          <View style={{ width: 0, borderLeftWidth: 1.5, borderStyle: "dashed", borderColor: t.lineStrong }} />
+          <View style={{ flex: 1, padding: 14, gap: 6 }}>
+            <Text style={{ ...FONT.bodyBold, fontSize: 16.5, color: t.ink }}>{e.name}</Text>
+            <Muted style={{ fontSize: 13 }}>{e.city}, {nameOf(e.country)}</Muted>
+            <Text style={{ ...FONT.body, fontSize: 14.5, lineHeight: 20, color: t.ink }}>{e.blurb}</Text>
+            <Row gap={14} wrap>
+              <Pressable onPress={() => router.push(`/trip/new?country=${e.country}&month=${e.months[0]}&name=${encodeURIComponent(e.name)}`)}><Text style={{ ...FONT.bodySemi, fontSize: 14, color: t.brandText }}>Plan a trip around it</Text></Pressable>
+              <Pressable onPress={() => Linking.openURL(eventSearchUrl(e))}><Text style={{ ...FONT.bodySemi, fontSize: 14, color: t.muted }}>Check dates ↗</Text></Pressable>
+            </Row>
+          </View>
+        </View>
       ))}
     </Screen>
   );

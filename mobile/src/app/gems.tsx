@@ -1,8 +1,8 @@
 // Hidden gems: quieter places locals love, with real photos.
 import { router } from "expo-router";
 import { useMemo, useState } from "react";
-import { Linking, Pressable, ScrollView, Text, View } from "react-native";
-import { Poster } from "@/components/Poster";
+import { Linking, Pressable, ScrollView, Text, useWindowDimensions, View } from "react-native";
+import { Postcard } from "@/components/Postcard";
 import { Muted, Screen, tap } from "@/components/ui";
 import { useApp } from "@/lib/store";
 import { COUNTRIES, REGIONS, type Region } from "@/shared/countries";
@@ -15,6 +15,8 @@ export default function Gems() {
   const t = useTheme();
   const { profile } = useApp();
   const [region, setRegion] = useState<Region | "all">("all");
+  const { width } = useWindowDimensions();
+  const cardW = (Math.min(width, 520) - 36 - 16) / 2;
   const list = useMemo(() => {
     const vs = profile?.vibes ?? [];
     return GEMS.filter((g) => region === "all" || COUNTRIES.find((c) => c.code === g.c)?.region === region)
@@ -32,19 +34,18 @@ export default function Gems() {
           </Pressable>
         ))}
       </ScrollView>
-      {list.map((g) => {
-        const p = gemPhoto(g.id);
-        return (
-          <View key={g.id} style={{ gap: 8 }}>
-            <Pressable onPress={() => { tap(); router.push(`/country/${g.c}`); }}>
-              <Poster code={g.c} seedKey={g.id} region={COUNTRIES.find((c) => c.code === g.c)?.region ?? "africa"} title={g.name} pill={g.kind === "hidden" ? "💎 Hidden gem" : "⭐ Famous"} height={210} photo={p?.url}
-                sub={<Text style={{ ...FONT.bodyMedium, fontSize: 13, color: "rgba(255,255,255,0.85)" }}>{g.area} · {nameOf(g.c)}</Text>} />
-            </Pressable>
-            <Text style={{ ...FONT.body, fontSize: 15, lineHeight: 21, color: t.ink }}>{g.desc}</Text>
-            {p && <Pressable onPress={() => Linking.openURL(photoCredit(p))}><Muted style={{ fontSize: 11 }}>Photo: Wikipedia · {p.title}</Muted></Pressable>}
-          </View>
-        );
-      })}
+      <View style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", rowGap: 24, paddingTop: 4 }}>
+        {list.map((g, i) => {
+          const p = gemPhoto(g.id);
+          return (
+            <View key={g.id} style={{ width: cardW, gap: 10 }}>
+              <Postcard code={g.c} name={g.name} photo={p?.url} status={g.kind === "hidden" ? "Hidden gem" : "Famous"} color={g.kind === "hidden" ? t.brandText : t.ready} price={`${g.area} · ${nameOf(g.c)}`} width={cardW} tilt={i % 2 ? 1.3 : -1.1} onPress={() => router.push(`/country/${g.c}`)} />
+              <Text numberOfLines={4} style={{ ...FONT.body, fontSize: 13.5, lineHeight: 19, color: t.muted }}>{g.desc}</Text>
+              {p && <Pressable onPress={() => Linking.openURL(photoCredit(p))}><Text style={{ ...FONT.body, fontSize: 10.5, color: t.muted }}>Photo: Wikipedia</Text></Pressable>}
+            </View>
+          );
+        })}
+      </View>
     </Screen>
   );
 }

@@ -8,6 +8,7 @@ import { useMoney } from "@/lib/useMoney";
 import { CurrencyPicker } from "@/components/CurrencyPicker";
 import { potRaised, potShare, potSpent } from "@/shared/tripTypes";
 import { FONT, useTheme } from "@/theme";
+import Svg, { Circle } from "react-native-svg";
 import { type TabProps, memberName, money, openWhatsApp, uid } from "./shared";
 
 const CATS = ["Stay", "Transport", "Food", "Activities", "Shopping", "Other"];
@@ -38,13 +39,27 @@ export function PotTab({ trip, me, canManage, update }: TabProps) {
 
   return (
     <View style={{ gap: 14 }}>
-      <Card glow style={{ gap: 10 }}>
-        <Between><Muted style={{ ...FONT.mono, fontSize: 11, letterSpacing: 1.4 }}>GROUP POT</Muted><Badge label={`${pct}% in`} t="free" /></Between>
-        <Text style={{ ...FONT.display, fontSize: 32, color: t.ink, letterSpacing: -1 }}>{money(trip, raised)}</Text>
-        <Muted>of {money(trip, trip.pot.target)} · {money(trip, share)} each</Muted>
-        <Progress value={pct} />
-        {trip.pot.payTo ? <Body>Send your share to <Strong>{trip.pot.payTo}</Strong>{trip.pot.payNote ? ` · ${trip.pot.payNote}` : ""}</Body> : null}
+      {!trip.pot.target ? (
+        <Card glow style={{ gap: 8, alignItems: "center", paddingVertical: 22 }}>
+          <Text style={{ fontSize: 40 }}>🏺</Text>
+          <Text style={{ ...FONT.bodyBold, fontSize: 18, color: t.ink }}>No pot yet</Text>
+          <Muted style={{ textAlign: "center" }}>{canManage ? "Set a target below. Everyone sees their share, pays in, and you can track every shilling spent." : "The organiser hasn't set up the group pot yet."}</Muted>
+        </Card>
+      ) : (
+      <Card glow style={{ gap: 12, alignItems: "center", paddingVertical: 20 }}>
+        <View style={{ width: 180, height: 180, alignItems: "center", justifyContent: "center" }}>
+          <Svg width={180} height={180} style={{ position: "absolute", transform: [{ rotate: "-90deg" }] }}>
+            <Circle cx={90} cy={90} r={78} stroke={t.surface2} strokeWidth={12} fill="none" />
+            {pct > 0 && <Circle cx={90} cy={90} r={78} stroke={pct >= 100 ? t.go : t.brandText} strokeWidth={12} strokeLinecap="round" fill="none" strokeDasharray={`${Math.max(6, (2 * Math.PI * 78 * pct) / 100)} ${2 * Math.PI * 78}`} />}
+          </Svg>
+          <Text style={{ ...FONT.displayBold, fontSize: 34, color: t.ink }}>{pct}%</Text>
+          <Muted style={{ fontSize: 13 }}>in the pot</Muted>
+        </View>
+        <Text style={{ ...FONT.bodyBold, fontSize: 20, color: t.ink }}>{money(trip, raised)} <Text style={{ ...FONT.body, fontSize: 15, color: t.muted }}>of {money(trip, trip.pot.target)}</Text></Text>
+        <Muted>{money(trip, share)} each · {trip.members.length - notPaid.length} of {trip.members.length} paid</Muted>
+        {trip.pot.payTo ? <Body style={{ textAlign: "center" }}>Send your share to <Strong>{trip.pot.payTo}</Strong>{trip.pot.payNote ? ` · ${trip.pot.payNote}` : ""}</Body> : null}
       </Card>
+      )}
       <Row gap={10}>
         <Stat value={money(trip, spent)} label="spent" color={t.stop} />
         <Stat value={money(trip, raised - spent)} label="left in the pot" color={t.go} />
