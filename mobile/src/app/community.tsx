@@ -45,7 +45,22 @@ export default function Community() {
     <Screen header padBottom={60}>
       <Muted>Ask people who&apos;ve just been there: visas, money, safety and the best spots.</Muted>
       {!cloudEnabled ? (
-        <Empty emoji="💬" title="The community opens with accounts" text="Soon you'll be able to ask travellers from your country who've been where you're going, and share your own tips." />
+        <View style={{ gap: 14 }}>
+          {/* Noticeboard preview: the topics people will post under */}
+          <View style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", rowGap: 16, paddingTop: 6 }}>
+            {TOPICS.slice(0, 6).map(([id, name], i) => (
+              <View key={id} style={{ width: "47.5%", backgroundColor: ["#f3ede2", "#f6d9df", "#e3efe4"][i % 3], borderRadius: 4, padding: 14, paddingTop: 18, gap: 4, transform: [{ rotate: `${[-2, 1.5, -1, 2, -1.5, 1][i]}deg` }] }}>
+                <View style={{ position: "absolute", top: -6, alignSelf: "center", width: 14, height: 14, borderRadius: 7, backgroundColor: t.brand, borderWidth: 2, borderColor: "rgba(0,0,0,0.25)" }} />
+                <Text style={{ ...FONT.bodyBold, fontSize: 15, color: "#1a1416" }}>{name}</Text>
+                <Text style={{ ...FONT.body, fontSize: 12.5, lineHeight: 17, color: "#4a3f42" }}>{({ visa: "Interview tips, wait times, what got people approved.", money: "Cards that work, cash, M-Pesa abroad.", safety: "Areas to avoid, rides at night, solo tips.", gems: "Spots that aren't in the guidebooks.", transport: "Buses, ferries, ride apps and real prices.", moving: "Permits, renting and settling in." } as Record<string, string>)[id]}</Text>
+              </View>
+            ))}
+          </View>
+          <View style={{ backgroundColor: t.surface, borderRadius: 18, borderWidth: 1, borderColor: t.line, padding: 16, gap: 6 }}>
+            <Text style={{ ...FONT.bodySemi, fontSize: 15, color: t.ink }}>The noticeboard opens when accounts go live</Text>
+            <Muted style={{ fontSize: 14 }}>Then you can ask travellers with your passport who&apos;ve been where you&apos;re going, and pin your own tips for the next person.</Muted>
+          </View>
+        </View>
       ) : (
         <>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingRight: 18 }} style={{ marginRight: -18 }}>
@@ -66,6 +81,7 @@ export default function Community() {
           ) : <Note>Create an account to post and reply: Profile → Create account.</Note>}
           {posts === null ? <Muted>Loading…</Muted> : posts.length === 0 ? <Empty emoji="💬" title="No posts here yet." text="Start the conversation." /> : posts.map((p) => (
             <Card key={p.id} style={{ gap: 8 }}>
+              <Text style={{ ...FONT.bodySemi, fontSize: 12, color: t.brandText }}>{TOPICS.find(([id]) => id === p.topic)?.[1] ?? p.topic}</Text>
               <Row gap={8} wrap>
                 <Strong>{p.author_name}</Strong>
                 {p.country ? <Muted style={{ fontSize: 13 }}>{flag(p.country)} {nameOf(p.country)}</Muted> : null}

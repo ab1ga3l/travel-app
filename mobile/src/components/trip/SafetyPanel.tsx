@@ -1,10 +1,10 @@
 import { useEffect, useState } from "react";
-import { Linking, View } from "react-native";
+import { Linking, Pressable, Text, View } from "react-native";
 import { Between, Body, Button, Card, Field, H3, Muted, Row, Stat } from "@/components/ui";
 import { emergencyFor } from "@/shared/geo";
 import type { TripDoc } from "@/shared/tripTypes";
 import { nameOf } from "@/shared/world";
-import { useTheme } from "@/theme";
+import { FONT, useTheme, withAlpha } from "@/theme";
 import { openWhatsApp, uid } from "./shared";
 
 export const SAFETY_TIPS = [
@@ -26,6 +26,7 @@ export function SafetyPanel({ trip, update, country }: { trip?: TripDoc; update?
   const [contact, setContact] = useState({ name: trip?.safety.contactName ?? "", phone: trip?.safety.contactPhone ?? "" });
   const [where, setWhere] = useState("");
   const [saved, setSaved] = useState("");
+  const [tips, setTips] = useState(false);
   useEffect(() => {
     if (trip) return;
     try { const c = JSON.parse(localStorage.getItem(KEY) ?? "null"); if (c?.phone || c?.name) setContact(c); } catch { /* none */ }
@@ -52,6 +53,42 @@ export function SafetyPanel({ trip, update, country }: { trip?: TripDoc; update?
 
   return (
     <View style={{ gap: 14 }}>
+      {/* Emergency numbers, one tap to call */}
+      <View style={{ gap: 8 }}>
+        <Text style={{ ...FONT.bodyBold, fontSize: 17, color: t.ink }}>🚨 Emergency in {nameOf(dest)}</Text>
+        <View style={{ flexDirection: "row", gap: 10 }}>
+          {[["Police", sos.police], ["Ambulance", sos.ambulance]].map(([l, n]) => (
+            <Pressable key={l} onPress={() => call(n)} style={({ pressed }) => ({ flex: 1, backgroundColor: withAlpha(t.stop, pressed ? 0.3 : 0.15), borderWidth: 1.5, borderColor: t.stop, borderRadius: 20, paddingVertical: 16, alignItems: "center", gap: 2 })}>
+              <Text style={{ ...FONT.displayBold, fontSize: 30, color: t.stop }}>{n}</Text>
+              <Text style={{ ...FONT.bodySemi, fontSize: 13, color: t.ink }}>📞 {l}</Text>
+            </Pressable>
+          ))}
+        </View>
+        {sos.note ? <Muted style={{ fontSize: 13 }}>{sos.note}</Muted> : null}
+      </View>
+
+      {/* Check in */}
+      <Card style={{ gap: 12 }}>
+        <H3>Check in{contact.name ? ` with ${contact.name}` : ""}</H3>
+        <Field label="Where are you? (optional)" value={where} onChangeText={setWhere} placeholder="Hotel name, area" />
+        <Button label="✅ I've arrived safely" onPress={() => send("arrived")} style={{ alignSelf: "stretch" }} />
+        <Row gap={10}>
+          <Button label="🧭 Share my plan" kind="ghost" onPress={() => send("plan")} style={{ flex: 1 }} />
+          <Button label="🆘 I need help" kind="danger" onPress={() => send("help")} style={{ flex: 1 }} />
+        </Row>
+        {trip && trip.safety.checkIns.length > 0 && (
+          <View style={{ gap: 6, borderTopWidth: 1, borderTopColor: t.line, paddingTop: 10 }}>
+            {trip.safety.checkIns.slice(0, 5).map((c) => (
+              <View key={c.id} style={{ flexDirection: "row", gap: 8 }}>
+                <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: c.message.startsWith("🆘") ? t.stop : t.go, marginTop: 6 }} />
+                <Muted style={{ fontSize: 12.5, flex: 1 }} numberOfLines={2}>{new Date(c.at).toLocaleString([], { weekday: "short", hour: "2-digit", minute: "2-digit" })} · {c.message}</Muted>
+              </View>
+            ))}
+          </View>
+        )}
+      </Card>
+
+      {/* Trusted contact */}
       <Card style={{ gap: 12 }}>
         <H3>🛡️ Your trusted contact</H3>
         <Muted>Someone back home who gets your check-ins. Messages open in WhatsApp, so we never see them.</Muted>
@@ -61,27 +98,13 @@ export function SafetyPanel({ trip, update, country }: { trip?: TripDoc; update?
         </Row>
         <Row gap={10}><Button label="Save contact" kind="soft" onPress={save} />{saved ? <Muted>{saved}</Muted> : null}</Row>
       </Card>
-      <Card style={{ gap: 12 }}>
-        <H3>Check in</H3>
-        <Field label="Where are you? (optional)" value={where} onChangeText={setWhere} placeholder="Hotel name, area" />
-        <Button label="✅ I've arrived safely" onPress={() => send("arrived")} style={{ alignSelf: "stretch" }} />
-        <Row gap={10}>
-          <Button label="🧭 Share my plan" kind="ghost" onPress={() => send("plan")} style={{ flex: 1 }} />
-          <Button label="🆘 I need help" kind="danger" onPress={() => send("help")} style={{ flex: 1 }} />
-        </Row>
-        {trip && trip.safety.checkIns.length > 0 && (
-          <View style={{ gap: 4 }}>{trip.safety.checkIns.slice(0, 5).map((c) => <Muted key={c.id} style={{ fontSize: 12.5 }} numberOfLines={1}>{new Date(c.at).toLocaleString()} · {c.message}</Muted>)}</View>
-        )}
-      </Card>
-      <H3>🚨 Emergency in {nameOf(dest)}</H3>
-      <Row gap={10}>
-        <Stat value={sos.police} label="Police · tap to call" color={t.stop} onPress={() => call(sos.police)} />
-        <Stat value={sos.ambulance} label="Ambulance · tap to call" color={t.stop} onPress={() => call(sos.ambulance)} />
-      </Row>
-      {sos.note ? <Muted>{sos.note}</Muted> : null}
+
       <Card style={{ gap: 8 }}>
-        <H3>Travelling solo? Tips from women who&apos;ve done it</H3>
-        {SAFETY_TIPS.map((x) => <Between key={x}><Body style={{ flex: 1 }}>•  {x}</Body></Between>)}
+        <Pressable onPress={() => setTips(!tips)} style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
+          <H3>Tips from women who&apos;ve travelled solo</H3>
+          <Text style={{ color: t.muted, fontSize: 16 }}>{tips ? "−" : "+"}</Text>
+        </Pressable>
+        {tips && SAFETY_TIPS.map((x) => <Body key={x}>•  {x}</Body>)}
       </Card>
     </View>
   );

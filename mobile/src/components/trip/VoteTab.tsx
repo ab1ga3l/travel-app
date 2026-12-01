@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useState } from "react";
-import { Switch, View } from "react-native";
-import { Badge, Between, Body, Button, Card, Chip, Empty, Field, H3, Muted, Note, Progress, Row } from "@/components/ui";
+import { Pressable, Switch, Text, View } from "react-native";
+import { Badge, Between, Body, Button, Card, Chip, Empty, Field, H3, Muted, Note, Row, tap } from "@/components/ui";
 import { useApp, type Vote } from "@/lib/store";
 import { cloudEnabled } from "@/lib/supabase";
 import type { Proposal } from "@/shared/tripTypes";
-import { useTheme } from "@/theme";
+import { FONT, useTheme, withAlpha } from "@/theme";
 import { type TabProps, memberName, openWhatsApp, uid } from "./shared";
 
 const isOpen = (p: Proposal) => !p.revealed && (!p.deadline || Date.parse(p.deadline) > Date.now());
@@ -20,6 +20,7 @@ export function VoteTab({ trip, me, canManage, update }: TabProps) {
   const [detail, setDetail] = useState("");
   const [hours, setHours] = useState(72);
   const [sealed, setSealed] = useState(true);
+  const [form, setForm] = useState(trip.proposals.length === 0);
 
   const refresh = useCallback(async () => {
     if (!shared) return;
@@ -39,14 +40,18 @@ export function VoteTab({ trip, me, canManage, update }: TabProps) {
   return (
     <View style={{ gap: 14 }}>
       {!shared && trip.members.length > 1 && <Note>Friends&apos; votes sync once accounts are on. For now you can collect ideas and record your own vote.</Note>}
+      {!form ? (
+        <Button label="＋ Propose something to vote on" kind="soft" onPress={() => setForm(true)} />
+      ) : (
       <Card style={{ gap: 12 }}>
         <H3>🗳️ Propose something</H3>
         <Field value={title} onChangeText={setTitle} placeholder="Sunset dhow cruise on Saturday?" maxLength={100} />
         <Field value={detail} onChangeText={setDetail} placeholder="Details (optional): KES 3,500 each, 2 hours" maxLength={200} />
         <Row gap={6} wrap>{DEADLINES.map(([h, l]) => <Chip key={h} label={l} on={hours === h} onPress={() => setHours(h)} />)}</Row>
         <Between><Body>🔒 Keep votes sealed until it closes</Body><Switch value={sealed} onValueChange={setSealed} trackColor={{ true: t.brand, false: t.line }} thumbColor="#fff" /></Between>
-        <Button label="Start the vote" disabled={!title.trim()} onPress={propose} />
+        <Button label="Start the vote" disabled={!title.trim()} onPress={() => { propose(); setForm(false); }} />
       </Card>
+      )}
       {trip.proposals.length === 0 ? <Empty emoji="🗳️" title="No votes yet." text="Propose the first activity, place or date." /> : trip.proposals.map((p) => {
         const r = results[p.id];
         const my = shared ? mine[p.id] : p.localVote;
@@ -62,11 +67,26 @@ export function VoteTab({ trip, me, canManage, update }: TabProps) {
             <H3>{p.title}</H3>
             {p.detail ? <Muted>{p.detail}</Muted> : null}
             {p.deadline ? <Muted style={{ fontSize: 12 }}>{open ? "Closes" : "Closed"} {new Date(p.deadline).toLocaleString()}</Muted> : null}
-            <Row gap={8}>{(["yes", "no", "abstain"] as Vote[]).map((v) => <Chip key={v} label={v === "yes" ? "👍 Yes" : v === "no" ? "👎 No" : "🤷🏾 Pass"} on={my === v} onPress={open ? () => vote(p, v) : undefined} />)}</Row>
+            <View style={{ flexDirection: "row", gap: 8 }}>
+              {(["yes", "no", "abstain"] as Vote[]).map((v) => {
+                const on = my === v, col = v === "yes" ? t.go : v === "no" ? t.stop : t.muted;
+                return (
+                  <Pressable key={v} disabled={!open} onPress={() => { tap(); vote(p, v); }} style={{ flex: 1, alignItems: "center", gap: 2, paddingVertical: 12, borderRadius: 16, borderWidth: 1.5, borderColor: on ? col : t.line, backgroundColor: on ? withAlpha(col, 0.15) : "transparent", opacity: open || on ? 1 : 0.5 }}>
+                    <Text style={{ fontSize: 22 }}>{v === "yes" ? "👍" : v === "no" ? "👎" : "🤷🏾"}</Text>
+                    <Text style={{ ...FONT.bodySemi, fontSize: 13, color: on ? col : t.ink }}>{v === "yes" ? "Yes" : v === "no" ? "No" : "Pass"}</Text>
+                  </Pressable>
+                );
+              })}
+            </View>
             {my ? <Muted style={{ fontSize: 13 }}>Your vote: {my}{p.sealed && open ? " (only you can see this)" : ""}</Muted> : null}
-            {r && total > 0 ? (["yes", "no", "abstain"] as const).map((k) => (
-              <Row key={k} gap={10}><Muted style={{ width: 58, fontSize: 13 }}>{k}</Muted><View style={{ flex: 1 }}><Progress value={(r[k] / total) * 100} color={k === "yes" ? t.go : k === "no" ? t.stop : t.muted} /></View><Muted style={{ width: 20 }}>{r[k]}</Muted></Row>
-            )) : shared && p.sealed && open ? <Muted>🔒 Sealed until it closes.</Muted> : null}
+            {r && total > 0 ? (
+              <View style={{ gap: 6 }}>
+                <View style={{ flexDirection: "row", height: 12, borderRadius: 6, overflow: "hidden", backgroundColor: t.surface2 }}>
+                  {(["yes", "no", "abstain"] as const).map((k) => <View key={k} style={{ flex: r[k], backgroundColor: k === "yes" ? t.go : k === "no" ? t.stop : t.muted }} />)}
+                </View>
+                <Muted style={{ fontSize: 13 }}>👍 {r.yes} · 👎 {r.no} · 🤷🏾 {r.abstain}</Muted>
+              </View>
+            ) : shared && p.sealed && open ? <Muted>🔒 Sealed until it closes.</Muted> : null}
             <Row gap={8} wrap>
               <Button label="Share" kind="ghost" small onPress={() => openWhatsApp(`🗳️ Vote on "${p.title}" for ${trip.name}! Open Tokende → Trips → Vote. New? Join with code ${trip.code}.`)} />
               {canManage && open && <Button label="Reveal now" kind="ghost" small onPress={() => update((x) => ({ ...x, proposals: x.proposals.map((q) => (q.id === p.id ? { ...q, revealed: true } : q)) }))} />}

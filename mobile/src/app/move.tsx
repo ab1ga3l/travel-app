@@ -1,7 +1,7 @@
 // Move abroad: a few questions, then a plan: routes, costs in your currency, timeline, settling in, scams.
 import { router } from "expo-router";
 import { useState } from "react";
-import { Text, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
 import { ActionRow } from "@/components/ActionRow";
 import { CountryPicker } from "@/components/CountryPicker";
 import { Badge, Between, Body, Button, Card, Chip, H1, H2, Label, Muted, Progress, Row, Screen, Stat } from "@/components/ui";
@@ -36,6 +36,7 @@ export default function Move() {
   const [months, setMonths] = useState(6);
   const [people, setPeople] = useState(1);
   const [plan, setPlan] = useState(false);
+  const [done, setDone] = useState<Record<string, boolean>>({});
   const ex = to ? EXTRAS[to] : undefined;
   const c = to ? countryByCode(to) : undefined;
 
@@ -86,18 +87,30 @@ export default function Move() {
       </Card>
 
       <H2>Timeline</H2>
-      <Card style={{ gap: 12 }}>
+      <View>
         {steps.map(([when, what], i) => (
-          <View key={i} style={{ gap: 4 }}>
-            <Text style={{ ...FONT.bodySemi, fontSize: 14, color: t.brandText }}>{when}</Text>
-            <Body style={{ fontSize: 15 }}>{what}</Body>
-            {i < steps.length - 1 ? <Progress value={((i + 1) / steps.length) * 100} /> : null}
+          <View key={i} style={{ flexDirection: "row", gap: 12 }}>
+            <View style={{ alignItems: "center", width: 20 }}>
+              <View style={{ width: 14, height: 14, borderRadius: 7, backgroundColor: i === 0 ? t.brand : t.surface, borderWidth: 2, borderColor: i === 0 ? t.brand : t.lineStrong, marginTop: 3 }} />
+              {i < steps.length - 1 && <View style={{ flex: 1, width: 2, backgroundColor: t.line }} />}
+            </View>
+            <View style={{ flex: 1, gap: 3, paddingBottom: 18 }}>
+              <Text style={{ ...FONT.bodySemi, fontSize: 14, color: t.brandText }}>{when}</Text>
+              <Body style={{ fontSize: 15 }}>{what}</Body>
+            </View>
           </View>
         ))}
-      </Card>
+      </View>
 
       <H2>Settling in</H2>
-      <Card style={{ gap: 8 }}>{SETTLE.map((s) => <Body key={s} style={{ fontSize: 15 }}>☐  {s}</Body>)}</Card>
+      <Card style={{ gap: 0, paddingVertical: 4 }}>
+        {SETTLE.map((s, i) => (
+          <Pressable key={s} onPress={() => setDone({ ...done, [s]: !done[s] })} style={{ flexDirection: "row", gap: 12, paddingVertical: 11, borderTopWidth: i ? 1 : 0, borderTopColor: t.line }}>
+            <View style={{ width: 22, height: 22, borderRadius: 6, borderWidth: 2, borderColor: done[s] ? t.go : t.lineStrong, backgroundColor: done[s] ? t.go : "transparent", alignItems: "center", justifyContent: "center" }}>{done[s] && <Text style={{ color: "#000", fontSize: 12, fontWeight: "800" }}>✓</Text>}</View>
+            <Text style={{ ...FONT.body, fontSize: 15, color: done[s] ? t.muted : t.ink, flex: 1, textDecorationLine: done[s] ? "line-through" : "none" }}>{s}</Text>
+          </Pressable>
+        ))}
+      </Card>
       <H2>Culture</H2>
       <Card style={{ gap: 8 }}>{[...ex.dos.map((d) => `👍🏾  ${d}`), ...ex.donts.map((d) => `🙅🏾  ${d}`)].map((d) => <Body key={d} style={{ fontSize: 15 }}>{d}</Body>)}</Card>
       <H2>Scams to avoid</H2>

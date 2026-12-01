@@ -9,7 +9,8 @@ import { useApp } from "@/lib/store";
 import { APP } from "@/shared/site";
 import type { Member } from "@/shared/tripTypes";
 import { flag, nameOf } from "@/shared/world";
-import { FONT, R, useTheme } from "@/theme";
+import { FONT, useTheme } from "@/theme";
+import { MONO } from "@/components/BoardingPass";
 import { type TabProps, openWhatsApp, uid } from "./shared";
 
 export function CrewTab({ trip, me, canManage, update }: TabProps) {
@@ -30,18 +31,27 @@ export function CrewTab({ trip, me, canManage, update }: TabProps) {
 
   return (
     <View style={{ gap: 14 }}>
-      <Card glow style={{ gap: 12, alignItems: "center" }}>
-        <Muted style={{ ...FONT.mono, fontSize: 11, letterSpacing: 1.4 }}>INVITE YOUR PEOPLE</Muted>
-        <Pressable onPress={async () => { tap(); await Clipboard.setStringAsync(trip.code); setCopied(true); setTimeout(() => setCopied(false), 1500); }}
-          style={{ borderWidth: 1.5, borderStyle: "dashed", borderColor: t.brandText, borderRadius: R.md, paddingVertical: 12, paddingHorizontal: 22 }}>
-          <Text style={{ ...FONT.mono, fontSize: 30, letterSpacing: 8, color: t.brandText }}>{trip.code}</Text>
+      <View style={{ backgroundColor: "#0b0b0d", borderRadius: 20, borderWidth: 1, borderColor: "#26262b", overflow: "hidden" }}>
+        <View style={{ backgroundColor: t.brand, paddingHorizontal: 16, paddingVertical: 10, flexDirection: "row", justifyContent: "space-between" }}>
+          <Text style={{ ...FONT.bodyBold, color: "#fff" }}>✈  Invite your crew</Text>
+          <Text style={{ fontFamily: MONO, fontSize: 12, color: "rgba(255,255,255,0.8)" }}>GATE</Text>
+        </View>
+        <Pressable onPress={async () => { tap(); await Clipboard.setStringAsync(trip.code); setCopied(true); setTimeout(() => setCopied(false), 1500); }} style={{ alignItems: "center", gap: 10, paddingVertical: 20 }}>
+          <View style={{ flexDirection: "row", gap: 8 }}>
+            {trip.code.split("").map((ch, i) => (
+              <View key={i} style={{ width: 40, height: 54, borderRadius: 6, backgroundColor: "#1b1b1f", alignItems: "center", justifyContent: "center" }}>
+                <Text style={{ fontFamily: MONO, fontSize: 26, fontWeight: "700", color: "#f2efe8" }}>{ch}</Text>
+                <View style={{ position: "absolute", left: 0, right: 0, top: 26, height: 1.5, backgroundColor: "rgba(0,0,0,0.7)" }} />
+              </View>
+            ))}
+          </View>
+          <Text style={{ ...FONT.body, fontSize: 13, color: "#8a8a90" }}>{copied ? "Copied!" : "Tap to copy the code"}</Text>
         </Pressable>
-        <Muted>{copied ? "Copied!" : "Tap to copy"}</Muted>
-        <Row gap={10}>
-          <Button label="Share on WhatsApp" onPress={() => openWhatsApp(invite)} />
+        <View style={{ flexDirection: "row", gap: 10, paddingHorizontal: 16, paddingBottom: 16 }}>
+          <Button label="Share on WhatsApp" onPress={() => openWhatsApp(invite)} style={{ flex: 1 }} />
           <Button label="More" kind="ghost" onPress={() => Share.share({ message: invite })} />
-        </Row>
-      </Card>
+        </View>
+      </View>
       <Card style={{ gap: 4 }}>
         <H3>The crew ({trip.members.length})</H3>
         {trip.members.map((m) => (
@@ -50,7 +60,7 @@ export function CrewTab({ trip, me, canManage, update }: TabProps) {
               <Avatars names={[m.name]} size={36} />
               <View style={{ flex: 1 }}>
                 <Body>{m.name}{m.id === me.id ? " (you)" : ""}</Body>
-                <Muted style={{ fontSize: 12.5 }}>{flag(m.passport)} {nameOf(m.passport)} · {m.role === "owner" ? "organiser" : m.role === "treasurer" ? "🏦 treasurer" : "member"}{m.userId ? "" : " · not on the app yet"}</Muted>
+                <Muted style={{ fontSize: 12.5 }}>{flag(m.passport)} {nameOf(m.passport)} · {m.role === "owner" ? "organiser" : m.role === "treasurer" ? "🏦 treasurer" : "member"}{m.userId || m.id === me.id ? "" : " · not on the app yet"}</Muted>
               </View>
             </Row>
             {isOwner && m.role !== "owner" && (
