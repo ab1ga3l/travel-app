@@ -6,6 +6,7 @@ import { Alert, Modal, Platform, Pressable, Switch, Text, TextInput, View } from
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ActionRow } from "@/components/ActionRow";
 import { AVATAR_EMOJI, Avatar } from "@/components/Avatar";
+import { ModePicker, modeOf } from "@/components/ModePicker";
 import { PassportPage, Stamps } from "@/components/PassportPage";
 import { CountryPicker } from "@/components/CountryPicker";
 import { CurrencyPicker } from "@/components/CurrencyPicker";
@@ -24,6 +25,7 @@ export default function Profile() {
   const { profile, places, tripDocs, session, saveProfile, signOut, resetDevice, exitGuest } = useApp();
   const [sheet, setSheet] = useState(false);
   const [name, setName] = useState(profile?.name ?? "");
+  const [employer, setEmployer] = useState(profile?.employer ?? "");
   if (!profile) return null;
   const picks = profile.picks ?? picksFrom(profile.vibes, profile.interests);
   const beenList = Array.from(new Set(places.filter((p) => p.status === "been").map((p) => p.country)));
@@ -51,6 +53,17 @@ export default function Profile() {
         </View>
         <Stamps codes={beenList} onPress={() => router.push("/map")} />
       </View>
+
+      <Group title="How you use Tokende">
+        <ModePicker value={modeOf(profile)} onChange={(mode) => saveProfile({ ...profile, mode })} />
+        {profile.mode === "teams" && (
+          <View style={{ gap: 6 }}>
+            <Muted style={{ fontSize: 13 }}>Your company</Muted>
+            <TextInput value={employer} onChangeText={setEmployer} onBlur={() => saveProfile({ ...profile, employer: employer.trim() || undefined })} placeholder="e.g. Attention Media" placeholderTextColor={t.muted}
+              style={{ backgroundColor: t.surface2, borderRadius: R.sm, borderWidth: 1, borderColor: t.line, color: t.ink, ...FONT.body, fontSize: 16, paddingHorizontal: 14, paddingVertical: 12, outlineWidth: 0 }} />
+          </View>
+        )}
+      </Group>
 
       <Group title="About you">
         <View style={{ gap: 6 }}>

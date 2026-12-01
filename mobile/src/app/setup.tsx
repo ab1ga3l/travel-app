@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { CountryPicker } from "@/components/CountryPicker";
 import { CurrencyPicker } from "@/components/CurrencyPicker";
 import { ActionRow } from "@/components/ActionRow";
+import { ModePicker, modeOf } from "@/components/ModePicker";
 import { Icon } from "@/components/Icon";
 import { Button, Chip, Eyebrow, Field, H1, Hi, Label, Muted, Progress, Row, Screen, Tile } from "@/components/ui";
 import { currencyOf } from "@/shared/geo";
@@ -30,7 +31,7 @@ export default function Setup() {
   const toggle = (id: string) => setP({ ...p, picks: picks.includes(id) ? picks.filter((x) => x !== id) : [...picks, id] });
 
   // Saving the profile opens the app on Home. Then, if they picked a next step, open it on top.
-  const finish = (next?: "/trip/new" | "/join") => {
+  const finish = (next?: "/trip/new" | "/join" | "/team/new") => {
     saveProfile({ ...p, ...fromPicks(picks), home, currency, onboarded: true, assistantNickname: undefined });
     setTimeout(() => {
       router.replace("/");
@@ -50,6 +51,12 @@ export default function Setup() {
           <View style={{ gap: 18 }}>
             <H1>Who&apos;s <Hi>travelling?</Hi></H1>
             {session?.user.phone || session?.user.email ? <Muted>Signed in as {session.user.phone ? `+${session.user.phone}` : session.user.email}</Muted> : null}
+            <View style={{ gap: 8 }}>
+              <Label>How will you use Tokende?</Label>
+              <ModePicker value={modeOf(p)} onChange={(mode) => setP({ ...p, mode })} />
+              <Muted style={{ fontSize: 13 }}>You can switch any time on Home or in Profile.</Muted>
+            </View>
+            {p.mode === "teams" && <Field label="Your company" value={p.employer ?? ""} onChangeText={(employer) => setP({ ...p, employer })} placeholder="e.g. Attention Media" maxLength={60} />}
             <Field label="Your full name" value={p.name} onChangeText={(name) => setP({ ...p, name })} placeholder="e.g. Amina Wanjiru" autoComplete="name" textContentType="name" autoCapitalize="words" maxLength={60} />
             <CountryPicker label="Where are you from? (your passport)" value={p.passport} onChange={(passport) => setP({ ...p, passport, currency: undefined })} />
             <View style={{ gap: 8 }}>
@@ -82,7 +89,9 @@ export default function Setup() {
             <H1>You&apos;re all set, {p.name.trim().split(" ")[0] || "traveller"}</H1>
             <Muted>What would you like to do first?</Muted>
             <View style={{ gap: 10 }}>
-              <ActionRow icon="aviora" title="Plan a trip" sub="Describe it and Aviora builds it" primary onPress={() => finish("/trip/new")} />
+              {p.mode === "teams"
+                ? <ActionRow icon="briefcase" title="Plan a company retreat" sub="Attendees, visas, budget and duty of care" primary onPress={() => finish("/team/new")} />
+                : <ActionRow icon="aviora" title="Plan a trip" sub="Describe it and Aviora builds it" primary onPress={() => finish("/trip/new")} />}
               <ActionRow icon="key" title="Join a friend's trip" sub="Use the code they sent you" onPress={() => finish("/join")} />
               <ActionRow icon="home" title="Go to home" sub="See where your passport can take you" onPress={() => finish()} />
             </View>

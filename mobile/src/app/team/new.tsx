@@ -1,5 +1,5 @@
 // Plan a company retreat: company, destination, dates, headcount and budget. Creates a trip with the Team dashboard.
-import { router } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
 import { CountryPicker } from "@/components/CountryPicker";
@@ -35,10 +35,11 @@ function starterAgenda(days: number, place: string): Omit<PlanItem, "id">[] {
 export default function NewRetreat() {
   const t = useTheme();
   const { profile, session, saveTrip } = useApp();
-  const [company, setCompany] = useState("");
+  const q = useLocalSearchParams<{ country?: string; place?: string }>();
+  const [company, setCompany] = useState(profile?.employer ?? "");
   const [name, setName] = useState("");
-  const [country, setCountry] = useState<string | undefined>(undefined);
-  const [place, setPlace] = useState("");
+  const [country, setCountry] = useState<string | undefined>(q.country);
+  const [place, setPlace] = useState(q.place ?? "");
   const [start, setStart] = useState<string | undefined>(undefined);
   const [end, setEnd] = useState<string | undefined>(undefined);
   const [people, setPeople] = useState("20");

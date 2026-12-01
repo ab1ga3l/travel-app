@@ -5,6 +5,7 @@ import { Pressable, Text, View } from "react-native";
 import { ActionRow } from "@/components/ActionRow";
 import { BoardingPass } from "@/components/BoardingPass";
 import { NextTripCard } from "@/components/TripCard";
+import { modeOf } from "@/components/ModePicker";
 import { Empty, H1, Screen, tap } from "@/components/ui";
 import { useApp } from "@/lib/store";
 import { tripPhase, type TripDoc } from "@/shared/tripTypes";
@@ -14,7 +15,7 @@ type Tab = "upcoming" | "planning" | "past";
 
 export default function Trips() {
   const t = useTheme();
-  const { tripDocs } = useApp();
+  const { tripDocs, profile } = useApp();
   const [picked, setTab] = useState<Tab | null>(null);
   const byStart = (a: TripDoc, b: TripDoc) => (a.start ?? "9").localeCompare(b.start ?? "9");
   const groups: Record<Tab, TripDoc[]> = {
@@ -22,14 +23,16 @@ export default function Trips() {
     planning: tripDocs.filter((x) => tripPhase(x) === "planning"),
     past: tripDocs.filter((x) => tripPhase(x) === "past").sort(byStart).reverse(),
   };
-  const next = groups.upcoming[0] ?? groups.planning[0];
+  const teams = modeOf(profile) === "teams";
+  const pick = (l: TripDoc[]) => l.find((x) => !!x.team === teams) ?? l[0];
+  const next = pick(groups.upcoming) ?? pick(groups.planning);
   const tab: Tab = picked ?? (groups.upcoming.length ? "upcoming" : groups.planning.length ? "planning" : groups.past.length ? "past" : "upcoming");
 
   return (
     <Screen>
       <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
         <H1>Trips</H1>
-        <Pressable accessibilityLabel="Plan a new trip" onPress={() => { tap(); router.push("/trip/new"); }} style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: t.brand, alignItems: "center", justifyContent: "center" }}>
+        <Pressable accessibilityLabel="Plan a new trip" onPress={() => { tap(); router.push(modeOf(profile) === "teams" ? "/team/new" : "/trip/new"); }} style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: t.brand, alignItems: "center", justifyContent: "center" }}>
           <Text style={{ color: t.onBrand, fontSize: 26, lineHeight: 28 }}>+</Text>
         </Pressable>
       </View>

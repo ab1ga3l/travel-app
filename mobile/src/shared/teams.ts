@@ -4,15 +4,16 @@ import { COUNTRIES } from "./countries";
 import type { Member, TripDoc } from "./tripTypes";
 import { nameOf } from "./world";
 
-/** Ideas for retreat destinations. Real places; no prices, because group rates depend on dates and size. */
-export const RETREAT_IDEAS: { country: string; place: string; why: string; from: string }[] = [
-  { country: "KE", place: "Naivasha", why: "Lake views, conference-ready lodges and boat rides, 2 hours from Nairobi by road.", from: "Nairobi" },
-  { country: "KE", place: "Nanyuki", why: "Mount Kenya views, ranch lodges, cool air and game drives.", from: "Nairobi" },
-  { country: "KE", place: "Diani Beach", why: "Beach resorts with meeting rooms, short flight from Nairobi.", from: "Nairobi" },
-  { country: "TZ", place: "Zanzibar", why: "Stone Town culture plus beach resorts; visa-free for East Africans.", from: "Nairobi, Dar es Salaam" },
-  { country: "RW", place: "Kigali", why: "Clean, safe and easy to move around, with a big conference centre and lake trips nearby.", from: "Across Africa" },
-  { country: "ZA", place: "Cape Town", why: "Winelands, mountains and world-class venues; check visas early for some passports.", from: "Johannesburg, Nairobi" },
-  { country: "MA", place: "Marrakech", why: "Riads, desert trips and great food for a memorable offsite.", from: "Europe, West Africa" },
+/** Ideas for retreat destinations. Real places; no prices, because group rates depend on dates and size.
+ *  Photos: Wikipedia / Wikimedia Commons (credited on the About page). */
+export const RETREAT_IDEAS: { country: string; place: string; why: string; from: string; photo?: string }[] = [
+  { country: "KE", place: "Naivasha", why: "Lake views, conference-ready lodges and boat rides, 2 hours from Nairobi by road.", from: "Nairobi", photo: "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/fd/Naivasha_lake.jpg/960px-Naivasha_lake.jpg" },
+  { country: "KE", place: "Nanyuki", why: "Mount Kenya views, ranch lodges, cool air and game drives.", from: "Nairobi", photo: "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/87/Nanyuki_main_street.jpg/960px-Nanyuki_main_street.jpg" },
+  { country: "KE", place: "Diani Beach", why: "Beach resorts with meeting rooms, short flight from Nairobi.", from: "Nairobi", photo: "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2d/Diani_Beach_Ukunda.jpg/960px-Diani_Beach_Ukunda.jpg" },
+  { country: "TZ", place: "Zanzibar", why: "Stone Town culture plus beach resorts; visa-free for East Africans.", from: "Nairobi, Dar es Salaam", photo: "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/73/Zanzibar_sultan_palace.jpg/960px-Zanzibar_sultan_palace.jpg" },
+  { country: "RW", place: "Kigali", why: "Clean, safe and easy to move around, with a big conference centre and lake trips nearby.", from: "Across Africa", photo: "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2d/High_Angle_View_Of_Kigali_City_Street_on_November_29%2C_2018._Emmanuel_Kwizera.jpg/960px-High_Angle_View_Of_Kigali_City_Street_on_November_29%2C_2018._Emmanuel_Kwizera.jpg" },
+  { country: "ZA", place: "Cape Town", why: "Winelands, mountains and world-class venues; check visas early for some passports.", from: "Johannesburg, Nairobi", photo: "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8d/Camps_bay_%2853460319478%29_%28cropped%29.jpg/960px-Camps_bay_%2853460319478%29_%28cropped%29.jpg" },
+  { country: "MA", place: "Marrakech", why: "Riads, desert trips and great food for a memorable offsite.", from: "Europe, West Africa", photo: "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/07/Marrakech%2C_Morocco_%285421595453%29_%285%29.jpg/960px-Marrakech%2C_Morocco_%285421595453%29_%285%29.jpg" },
   { country: "MU", place: "Mauritius", why: "Resorts built for groups, and visa-free for many African passports.", from: "Nairobi, Johannesburg" },
 ];
 

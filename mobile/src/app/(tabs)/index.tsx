@@ -5,6 +5,10 @@ import { Pressable, ScrollView, Text, View } from "react-native";
 import { Avatar } from "@/components/Avatar";
 import { FadeIn } from "@/components/FadeIn";
 import { daypart, HomeHero } from "@/components/HomeHero";
+import { BoardingPass } from "@/components/BoardingPass";
+import { ModeSwitch, modeOf } from "@/components/ModePicker";
+import { Postcard } from "@/components/Postcard";
+import { formDone, hasFlight, RETREAT_IDEAS } from "@/shared/teams";
 import { Icon } from "@/components/Icon";
 import { Poster } from "@/components/Poster";
 import { NextTripCard } from "@/components/TripCard";
@@ -81,7 +85,7 @@ function CountUp({ to, style }: { to: number; style: object }) {
 
 export default function Home() {
   const t = useTheme();
-  const { profile, tripDocs, places } = useApp();
+  const { profile, tripDocs, places, saveProfile } = useApp();
   const [hidden, setHidden] = useState<string | null>(null);
   const row = useVisaRow(profile?.passport);
   const { usd } = useMoney();
@@ -105,7 +109,11 @@ export default function Home() {
 
   if (!profile) return null;
   const first = profile.name.split(" ")[0] || "traveller";
-  const next = tripDocs.filter((x) => tripPhase(x) !== "past").sort((a, b) => (a.start ?? "9").localeCompare(b.start ?? "9"))[0];
+  const mode = modeOf(profile);
+  const teams = mode === "teams";
+  const live = tripDocs.filter((x) => tripPhase(x) !== "past").sort((a, b) => (a.start ?? "9").localeCompare(b.start ?? "9"));
+  const next = live.find((x) => !!x.team === teams);
+  const retreats = live.filter((x) => x.team);
   const part = daypart();
   const hello = part === "morning" ? "Good morning" : part === "day" ? "Good afternoon" : "Good evening";
   const nudge = nudgeFor(next, next ? (row[next.country] as VisaCode) : undefined, places);
@@ -122,7 +130,7 @@ export default function Home() {
           <View style={{ flexDirection: "row", alignItems: "flex-end", justifyContent: "space-between", gap: 12 }}>
             <View style={{ flex: 1, gap: 4 }}>
               <Text style={{ ...FONT.bodySemi, fontSize: 15, color: "#fff", textShadowColor: "rgba(0,0,0,0.6)", textShadowRadius: 8 }}>{hello}, {first} {flag(profile.passport)}</Text>
-              <Text style={{ ...FONT.displayBold, fontSize: 28, lineHeight: 32, color: "#fff", textShadowColor: "rgba(0,0,0,0.5)", textShadowRadius: 10 }}>Where are we going next?</Text>
+              <Text style={{ ...FONT.displayBold, fontSize: 28, lineHeight: 32, color: "#fff", textShadowColor: "rgba(0,0,0,0.5)", textShadowRadius: 10 }}>{teams ? (profile.employer ? `${profile.employer}'s next retreat` : "Your team's next retreat") : "Where are we going next?"}</Text>
             </View>
             <Pressable onPress={() => { tap(); router.push("/profile"); }} hitSlop={10} accessibilityLabel="Your profile">
               <Avatar profile={profile} size={44} ring={false} />
@@ -131,15 +139,19 @@ export default function Home() {
         </HomeHero>
       </FadeIn>
 
+      <FadeIn delay={60}>
+        <ModeSwitch value={mode} onChange={(m) => saveProfile({ ...profile, mode: m })} />
+      </FadeIn>
+
       <FadeIn delay={120}>
-        <Pressable accessibilityRole="button" onPress={() => { tap(); router.push("/trip/new"); }}
+        <Pressable accessibilityRole="button" onPress={() => { tap(); router.push(teams ? "/team/new" : "/trip/new"); }}
           style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 14, backgroundColor: t.brand, borderRadius: 20, paddingVertical: 16, paddingHorizontal: 18, transform: [{ scale: pressed ? 0.98 : 1 }] })}>
           <View style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: "rgba(255,255,255,0.16)", alignItems: "center", justifyContent: "center" }}>
-            <Icon name="aviora" color="#fff" size={22} />
+            <Icon name={teams ? "briefcase" : "aviora"} color="#fff" size={22} />
           </View>
           <View style={{ flex: 1, gap: 2 }}>
-            <Text style={{ ...FONT.displayBold, fontSize: 17, color: "#fff" }}>Plan a trip</Text>
-            <Text style={{ ...FONT.body, fontSize: 13, color: "rgba(255,255,255,0.75)" }}>Describe it and Aviora builds it</Text>
+            <Text style={{ ...FONT.displayBold, fontSize: 17, color: "#fff" }}>{teams ? "Plan a company retreat" : "Plan a trip"}</Text>
+            <Text style={{ ...FONT.body, fontSize: 13, color: "rgba(255,255,255,0.75)" }}>{teams ? "Attendees, visas, budget and duty of care" : "Describe it and Aviora builds it"}</Text>
           </View>
           <Icon name="arrow" color="#fff" size={22} />
         </Pressable>
@@ -162,6 +174,46 @@ export default function Home() {
 
       {next && <FadeIn delay={220}><NextTripCard trip={next} /></FadeIn>}
 
+      {teams ? (
+        <>
+          {next && (() => {
+            const ppl = next.members.filter((m) => m.status !== "declined");
+            const items: [string, string, boolean][] = [
+              [`${next.members.filter((m) => m.status === "confirmed").length}/${next.members.length}`, "confirmed", next.members.every((m) => m.status === "confirmed")],
+              [`${next.members.filter(formDone).length}/${next.members.length}`, "details in", next.members.every(formDone)],
+              [`${ppl.filter((m) => hasFlight(next, m)).length}/${ppl.length}`, "flights added", ppl.every((m) => hasFlight(next, m))],
+            ];
+            return (
+              <FadeIn delay={320} style={{ gap: 12 }}>
+                <H2>Team at a glance</H2>
+                <Row gap={10}>
+                  {items.map(([n, l, ok]) => (
+                    <Pressable key={l} onPress={() => { tap(); router.push(`/trip/${next.id}`); }} style={{ flex: 1, backgroundColor: t.surface, borderRadius: 18, borderWidth: 1, borderColor: t.line, paddingVertical: 14, paddingHorizontal: 12, gap: 2 }}>
+                      <Text style={{ ...FONT.displayBold, fontSize: 24, color: ok ? t.go : t.ink }}>{n}</Text>
+                      <Muted style={{ fontSize: 13 }}>{l}</Muted>
+                    </Pressable>
+                  ))}
+                </Row>
+              </FadeIn>
+            );
+          })()}
+          {retreats.length > 1 && (
+            <FadeIn delay={360} style={{ gap: 10 }}>
+              <H2>All retreats</H2>
+              {retreats.filter((x) => x.id !== next?.id).map((x) => <BoardingPass key={x.id} trip={x} />)}
+            </FadeIn>
+          )}
+          <FadeIn delay={420} style={{ gap: 12 }}>
+            <H2>Popular with teams</H2>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 16, paddingRight: 18, paddingVertical: 8 }} style={{ marginHorizontal: -18, paddingHorizontal: 18 }}>
+              {RETREAT_IDEAS.map((r, i) => (
+                <Postcard key={r.place} code={r.country} name={r.place} photo={r.photo ?? countryPhoto(r.country)?.url} status={visaLabel(row[r.country] as VisaCode).label} color={tone(t, visaLabel(row[r.country] as VisaCode).tone)} price={`From ${r.from}`} width={190} tilt={i % 2 ? 1.2 : -1} onPress={() => router.push(`/team/new?country=${r.country}&place=${encodeURIComponent(r.place)}`)} />
+              ))}
+            </ScrollView>
+          </FadeIn>
+        </>
+      ) : (
+      <>
       <FadeIn delay={320} style={{ gap: 12 }}>
         <H2>Your passport unlocks</H2>
         <Row gap={10}>
@@ -203,6 +255,8 @@ export default function Home() {
           })}
         </ScrollView>
       </FadeIn>
+      </>
+      )}
     </Screen>
   );
 }
