@@ -12,6 +12,7 @@ export interface Profile {
   vibes: Vibe[];
   interests?: Interest[];
   picks?: string[]; // what they chose on "What's your vibe?" (vibes + interests are derived from these)
+  customVibe?: string; // "Other": their own words, e.g. "jazz bars, birdwatching"
   budget: "backpacker" | "comfy" | "treat";
   company: "solo" | "couple" | "friends" | "family";
   pace: "slow" | "balanced" | "packed";

@@ -1,5 +1,5 @@
 // Join a friend's trip with its 6-letter code, typed into a boarding-gate sign.
-import { router } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { useRef, useState } from "react";
 import { Pressable, Text, TextInput, type TextInputInstance, View } from "react-native";
 import { MONO } from "@/components/BoardingPass";
@@ -11,7 +11,8 @@ import { FONT, useTheme } from "@/theme";
 export default function Join() {
   const t = useTheme();
   const { profile, session, joinTrip } = useApp();
-  const [code, setCode] = useState("");
+  const q = useLocalSearchParams<{ code?: string }>();
+  const [code, setCode] = useState(typeof q.code === "string" ? q.code.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 6) : "");
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
   const input = useRef<TextInputInstance>(null);

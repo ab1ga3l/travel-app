@@ -1,7 +1,7 @@
 // GENERATED from src/lib/badges.ts by scripts/sync-shared.js. Do not edit here.
 import { continentOf } from "./geo";
 import type { Place } from "./types";
-import type { TripDoc } from "./tripTypes";
+import { tripPhase, type TripDoc } from "./tripTypes";
 
 export interface Badge { id: string; emoji: string; name: string; how: string; earned: boolean; progress?: string }
 
@@ -20,11 +20,13 @@ export function badgesFor(places: Place[], trips: TripDoc[], streak: number): Ba
   const africa = been.filter((c) => continentOf(c) === "Africa");
   const conts = new Set(been.map(continentOf).filter(Boolean));
   const regions = Object.entries(AFRICA_REGIONS).filter(([, l]) => l.some((c) => been.includes(c))).length;
-  const group = trips.some((t) => t.members.length >= 3);
-  const potDone = trips.some((t) => t.pot.target > 0 && t.pot.contributions.filter((c) => c.status === "confirmed").reduce((a, c) => a + c.amount, 0) >= t.pot.target);
-  const voted = trips.some((t) => t.proposals.length >= 3);
-  const solo = trips.some((t) => t.company === "solo" && t.safety.checkIns.length > 0);
-  const special = trips.some((t) => t.occasion !== "none");
+  // Trip badges count only trips you've actually gone on (they've started), not ones you're still planning.
+  const taken = trips.filter((t) => { const p = tripPhase(t); return p === "now" || p === "past"; });
+  const group = taken.some((t) => t.members.length >= 3);
+  const potDone = taken.some((t) => t.pot.target > 0 && t.pot.contributions.filter((c) => c.status === "confirmed").reduce((a, c) => a + c.amount, 0) >= t.pot.target);
+  const voted = taken.some((t) => t.proposals.length >= 3);
+  const solo = taken.some((t) => t.company === "solo" && t.safety.checkIns.length > 0);
+  const special = taken.some((t) => t.occasion !== "none");
   const b = (id: string, emoji: string, name: string, how: string, earned: boolean, progress?: string): Badge => ({ id, emoji, name, how, earned, progress });
   return [
     b("first", "🛫", "First stamp", "Add your first country", been.length >= 1),
@@ -33,11 +35,11 @@ export function badgesFor(places: Place[], trips: TripDoc[], streak: number): Ba
     b("afro5", "🌍", "Africa explorer", "Visit 5 African countries", africa.length >= 5, `${Math.min(africa.length, 5)}/5`),
     b("regions", "🧭", "Pan-African", "Visit every African region", regions >= 6, `${regions}/6`),
     b("conts", "🌐", "Continental", "Visit 3 continents", conts.size >= 3, `${Math.min(conts.size, 3)}/3`),
-    b("crew", "👯🏾", "Squad goals", "Plan a trip with 3+ people", group),
-    b("pot", "💰", "Pot filled", "Fill a group pot to target", potDone),
-    b("vote", "🗳️", "Democracy", "Run 3 votes on one trip", voted),
+    b("crew", "👯🏾", "Squad goals", "Go on a trip with 3+ people", group),
+    b("pot", "💰", "Pot filled", "Fill the pot, then go", potDone),
+    b("vote", "🗳️", "Democracy", "Go on a trip with 3+ votes", voted),
     b("solo", "🛡️", "Solo & safe", "Check in safely on a solo trip", solo),
-    b("occasion", "🎂", "Make it special", "Plan a trip for an occasion", special),
+    b("occasion", "🎂", "Make it special", "Celebrate an occasion on a trip", special),
     b("streak", "🔥", "On a roll", "Travel 3 years in a row", streak >= 3, `${Math.min(streak, 3)}/3`),
   ];
 }

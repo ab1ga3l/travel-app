@@ -3,6 +3,7 @@
 // basics straight from the text so creating a trip always works, even offline.
 import { COUNTRIES } from "./countries";
 import { currencyFor } from "./money";
+import { CITIES } from "./cities";
 import { WORLD } from "./world";
 import type { Occasion, Vibe } from "./site";
 import { buildTrip, tripDays, type TripAnswers } from "./tripBuild";
@@ -49,7 +50,10 @@ const VIBE_WORDS: [Vibe, RegExp][] = [
 /** Reads the basics from a description without AI. */
 export function quickParse(text: string, profile: Profile): TripAnswers {
   const t = ` ${text.toLowerCase()} `;
-  let country = Object.entries(CITY).find(([k]) => t.includes(k))?.[1] ?? "";
+  // Towns and areas named in the text ("Malindi and Watamu"), in the order they appear.
+  const named = CITIES.filter(([c]) => new RegExp(`\\b${c.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`).test(t))
+    .sort((a, b) => t.indexOf(a[0].toLowerCase()) - t.indexOf(b[0].toLowerCase()));
+  let country = named[0]?.[1] ?? Object.entries(CITY).find(([k]) => t.includes(k))?.[1] ?? "";
   if (!country) country = [...COUNTRIES.map((c) => ({ code: c.code, name: c.name })), ...WORLD].find((c) => new RegExp(`\\b${c.name.toLowerCase()}\\b`).test(t))?.code ?? "";
   const mIdx = MONTHS.findIndex((m) => new RegExp(`\\b(?:${m})\\b`).test(t));
   const occasion = OCCASION_WORDS.find(([, re]) => re.test(t))?.[0] ?? "none";
@@ -65,6 +69,9 @@ export function quickParse(text: string, profile: Profile): TripAnswers {
   return {
     country, vibes: vibes.length ? vibes : profile.vibes, occasion, company, people,
     month: mIdx >= 0 ? mIdx + 1 : undefined, budgetPerPerson: money[0] ?? 0, currency: currencyFor(profile),
+    days: Number(t.match(/(\d+)\s*(?:days?|nights?)/)?.[1]) || undefined,
+    places: Array.from(new Set(named.filter(([, cc]) => cc === country).map(([c]) => c))).slice(0, 4),
+    name: named.length ? Array.from(new Set(named.filter(([, cc]) => cc === country).map(([c]) => c))).slice(0, 3).join(" & ") : undefined,
   };
 }
 

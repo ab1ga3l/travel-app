@@ -22,12 +22,16 @@ export default function Setup() {
   const insets = useSafeAreaInsets();
   const { profile, saveProfile, session } = useApp();
   const [step, setStep] = useState(0);
-  const [p, setP] = useState<Profile>(profile ?? { name: "", passport: "KE", vibes: [], interests: [], picks: [], budget: "comfy", company: "friends", pace: "balanced", assistantStyle: "warm" });
+  // The name from the account (Google gives a full name), so people don't type it twice.
+  const meta = (session?.user.user_metadata ?? {}) as { full_name?: string; name?: string };
+  const accountName = (meta.full_name || meta.name || "").trim();
+  const [p, setP] = useState<Profile>(profile ?? { name: accountName, passport: "KE", vibes: [], interests: [], picks: [], budget: "comfy", company: "friends", pace: "balanced", assistantStyle: "warm" });
   const [abroad, setAbroad] = useState(!!profile?.home && profile.home !== profile.passport);
   const picks = p.picks ?? [];
   const home = abroad ? p.home ?? "GB" : p.passport;
   const currency = p.currency ?? currencyOf(home);
-  const can = step === 0 ? p.name.trim().length > 0 : step === 1 ? picks.length > 0 : true;
+  const [other, setOther] = useState(!!profile?.customVibe);
+  const can = step === 0 ? p.name.trim().length > 0 : step === 1 ? picks.length > 0 || !!p.customVibe?.trim() : true;
   const toggle = (id: string) => setP({ ...p, picks: picks.includes(id) ? picks.filter((x) => x !== id) : [...picks, id] });
 
   // Saving the profile opens the app on Home. Then, if they picked a next step, open it on top.
@@ -50,14 +54,14 @@ export default function Setup() {
         {step === 0 && (
           <View style={{ gap: 18 }}>
             <H1>Who&apos;s <Hi>travelling?</Hi></H1>
-            {session?.user.phone || session?.user.email ? <Muted>Signed in as {session.user.phone ? `+${session.user.phone}` : session.user.email}</Muted> : null}
+            {session?.user.email ? <Muted>Signed in as {accountName ? `${accountName} (${session.user.email})` : session.user.email}</Muted> : null}
             <View style={{ gap: 8 }}>
               <Label>How will you use Tokende?</Label>
               <ModePicker value={modeOf(p)} onChange={(mode) => setP({ ...p, mode })} />
               <Muted style={{ fontSize: 13 }}>You can switch any time on Home or in Profile.</Muted>
             </View>
             {p.mode === "teams" && <Field label="Your company" value={p.employer ?? ""} onChangeText={(employer) => setP({ ...p, employer })} placeholder="e.g. Attention Media" maxLength={60} />}
-            <Field label="Your full name" value={p.name} onChangeText={(name) => setP({ ...p, name })} placeholder="e.g. Amina Wanjiru" autoComplete="name" textContentType="name" autoCapitalize="words" maxLength={60} />
+            {!accountName && <Field label="Your full name" value={p.name} onChangeText={(name) => setP({ ...p, name })} placeholder="e.g. Amina Wanjiru" autoComplete="name" textContentType="name" autoCapitalize="words" maxLength={60} />}
             <CountryPicker label="Where are you from? (your passport)" value={p.passport} onChange={(passport) => setP({ ...p, passport, currency: undefined })} />
             <View style={{ gap: 8 }}>
               <Label>Where do you live now?</Label>
@@ -77,7 +81,9 @@ export default function Setup() {
             <Muted>Pick all that sound like you. We use them to match places to you.</Muted>
             <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
               {VIBE_PICKS.map((v) => <Tile key={v.id} emoji={v.emoji} label={v.label} on={picks.includes(v.id)} onPress={() => toggle(v.id)} style={{ width: "31.6%", minHeight: 92 }} />)}
+              <Tile emoji="✏️" label="Other" on={other} onPress={() => setOther(!other)} style={{ width: "31.6%", minHeight: 92 }} />
             </View>
+            {other && <Field label="Your own" value={p.customVibe ?? ""} onChangeText={(customVibe) => setP({ ...p, customVibe })} placeholder="e.g. jazz bars, birdwatching, street art" maxLength={80} autoFocus />}
           </View>
         )}
 
@@ -101,7 +107,7 @@ export default function Setup() {
 
       {step < STEPS.length - 1 && <View style={{ position: "absolute", left: 0, right: 0, bottom: 0, flexDirection: "row", justifyContent: "space-between", paddingHorizontal: 18, paddingTop: 12, paddingBottom: insets.bottom + 14, backgroundColor: t.glass, borderTopWidth: 1, borderTopColor: t.line }}>
         <Button label="Back" kind="ghost" disabled={step === 0} onPress={() => setStep(step - 1)} />
-        <Button label={step === 1 && picks.length ? `Continue · ${picks.length} picked` : "Continue"} disabled={!can} onPress={() => setStep(step + 1)} />
+        <Button label={step === 1 && (picks.length || p.customVibe?.trim()) ? `Continue · ${picks.length + (p.customVibe?.trim() ? 1 : 0)} picked` : "Continue"} disabled={!can} onPress={() => setStep(step + 1)} />
       </View>}
     </KeyboardAvoidingView>
   );

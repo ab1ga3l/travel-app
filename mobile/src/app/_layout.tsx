@@ -45,6 +45,7 @@ function Root() {
         headerStyle: { backgroundColor: t.bg }, headerTintColor: t.ink, headerShadowVisible: false,
         headerTitleStyle: { ...FONT.displayBold }, headerBackButtonDisplayMode: "minimal",
       }}>
+        <Stack.Screen name="view" options={{ headerShown: true, title: "Shared trip" }} />
         <Stack.Protected guard={stage === "auth"}><Stack.Screen name="auth" /></Stack.Protected>
         <Stack.Protected guard={stage === "intro"}><Stack.Screen name="welcome" /></Stack.Protected>
         <Stack.Protected guard={stage === "setup"}><Stack.Screen name="setup" /></Stack.Protected>

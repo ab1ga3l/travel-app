@@ -57,6 +57,9 @@ export interface TripDoc {
   start?: string;
   end?: string;
   month?: number; // flexible month (1–12)
+  days?: number; // trip length when there are no dates yet
+  customVibe?: string; // a vibe the person typed themselves
+  places?: string[]; // towns or areas the trip is in, e.g. ["Malindi", "Watamu"]
   vibes: Vibe[];
   occasion: Occasion;
   company: "solo" | "couple" | "friends" | "family";

@@ -11,6 +11,8 @@ import { Body, Button, Card, H1, Muted, Row, Screen, tap } from "@/components/ui
 import { useApp, visaRow } from "@/lib/store";
 import { COUNTRIES } from "@/shared/countries";
 import { DESTINATIONS, GROUP_RULES, GUIDE } from "@/shared/visa";
+import { scamsFor } from "@/shared/scams";
+import { transitRule } from "@/shared/transit";
 import { flag, nameOf, visaLabel, VISA_SOURCE, type VisaCode } from "@/shared/world";
 import { FONT, tone, useTheme } from "@/theme";
 
@@ -57,6 +59,9 @@ export default function Visa() {
   const { profile } = useApp();
   const [from, setFrom] = useState(profile?.passport ?? "KE");
   const [to, setTo] = useState<string | undefined>(undefined);
+  const [toCity, setToCity] = useState<string | undefined>(undefined);
+  const [via, setVia] = useState<string | undefined>(undefined);
+  const [viaCity, setViaCity] = useState<string | undefined>(undefined);
   const [browse, setBrowse] = useState<Kind>("free");
   const [ticks, setTicks] = useState<Record<string, boolean>>({});
   const row = useMemo(() => visaRow(from), [from]);
@@ -83,7 +88,7 @@ export default function Visa() {
       <View style={{ flexDirection: "row", alignItems: "flex-end", gap: 8 }}>
         <View style={{ flex: 1 }}><CountryPicker label="Your passport" value={from} onChange={(c) => { setFrom(c); setTicks({}); }} /></View>
         <View style={{ paddingBottom: 14 }}><Icon name="arrow" color={t.muted} size={18} /></View>
-        <View style={{ flex: 1 }}><CountryPicker label="Going to" value={to} onChange={(c) => { setTo(c); setTicks({}); }} placeholder="Choose" /></View>
+        <View style={{ flex: 1 }}><CountryPicker label="Going to" cities value={to} city={toCity} onChange={(c, cityName) => { setTo(c); setToCity(cityName); setTicks({}); }} placeholder="Country or city" /></View>
       </View>
 
       {!to || to === from ? (
@@ -110,7 +115,7 @@ export default function Visa() {
               const ink = tone(t, KINDS.find((x) => x.id === browse)!.tone);
               const val = row[c] as VisaCode;
               return (
-                <Pressable key={c} onPress={() => { tap(); setTo(c); }} style={{ width: "22.6%", aspectRatio: 1, borderRadius: 999, borderWidth: 1.5, borderColor: ink, borderStyle: i % 3 === 1 ? "dashed" : "solid", alignItems: "center", justifyContent: "center", transform: [{ rotate: `${((i * 41) % 17) - 8}deg` }] }}>
+                <Pressable key={c} onPress={() => { tap(); setTo(c); setToCity(undefined); }} style={{ width: "22.6%", aspectRatio: 1, borderRadius: 999, borderWidth: 1.5, borderColor: ink, borderStyle: i % 3 === 1 ? "dashed" : "solid", alignItems: "center", justifyContent: "center", transform: [{ rotate: `${((i * 41) % 17) - 8}deg` }] }}>
                   <Text style={{ fontSize: 20 }}>{flag(c)}</Text>
                   <Text numberOfLines={1} adjustsFontSizeToFit style={{ fontFamily: MONO, fontSize: 9, fontWeight: "700", color: ink, maxWidth: "80%" }}>{nameOf(c).toUpperCase()}</Text>
                   {typeof val === "number" && <Text style={{ fontFamily: MONO, fontSize: 8.5, color: ink }}>{val}D</Text>}
@@ -122,6 +127,7 @@ export default function Visa() {
         </>
       ) : (
         <>
+          {toCity && <Muted style={{ textAlign: "center", marginBottom: -6 }}>{toCity} is in {nameOf(to)}, so {nameOf(to)}&apos;s rules apply.</Muted>}
           <Stamp v={v} from={from} to={to} />
 
           {rule ? (
@@ -177,8 +183,35 @@ export default function Visa() {
             </>}
             <Fold title="Avoid visa scams">{GUIDE.scams.map((d) => <Body key={d} style={{ fontSize: 15 }}>🚩  {d}</Body>)}</Fold>
           </View>
+
+          {/* Changing planes on the way */}
+          <View style={{ gap: 10 }}>
+            <Text style={{ ...FONT.bodyBold, fontSize: 18, color: t.ink }}>Changing planes on the way?</Text>
+            <CountryPicker label="Connecting in (optional)" cities value={via} city={viaCity} onChange={(c, cityName) => { setVia(c); setViaCity(cityName); }} placeholder="e.g. Dubai, Doha, Istanbul, London" />
+            {via && (() => {
+              const tr = transitRule(from, via, visaRow(from)[via] as VisaCode);
+              const ink = tr.airside === "ok" ? t.go : tr.airside === "visa" ? t.stop : t.ready;
+              return (
+                <Card style={{ gap: 8, borderColor: ink }}>
+                  <Text style={{ ...FONT.bodyBold, fontSize: 16, color: ink }}>{tr.airside === "ok" ? "Staying in the airport: usually no visa" : tr.airside === "visa" ? "You need a transit visa" : "Check: you may need a transit visa"}</Text>
+                  <Body style={{ fontSize: 15 }}>{tr.airsideText}</Body>
+                  {tr.leaving ? <Muted style={{ fontSize: 14 }}>{tr.leaving}</Muted> : null}
+                  {tr.official && <Pressable onPress={() => Linking.openURL(tr.official!.url)}><Text style={{ ...FONT.bodySemi, fontSize: 14, color: t.brandText }}>{tr.official.label} ↗</Text></Pressable>}
+                  <Muted style={{ fontSize: 12 }}>Confirm with your airline before you fly. They check transit rules at check-in.</Muted>
+                </Card>
+              );
+            })()}
+          </View>
+
+          {/* Tourist scams at the destination */}
+          <View style={{ gap: 10 }}>
+            <Text style={{ ...FONT.bodyBold, fontSize: 18, color: t.ink }}>Tourist scams in {nameOf(to)}</Text>
+            <Card style={{ gap: 10 }}>{scamsFor(to).slice(0, 7).map((d) => <Body key={d} style={{ fontSize: 15 }}>🚩  {d}</Body>)}</Card>
+          </View>
+          <View>
+          </View>
           <Muted style={{ fontSize: 12 }}>{VISA_SOURCE.name}, {VISA_SOURCE.updated}. Rules change: always confirm with the embassy before you book.</Muted>
-          <Pressable onPress={() => { tap(); setTo(undefined); }}><Text style={{ ...FONT.bodySemi, fontSize: 15, color: t.brandText }}>← See everywhere your passport can go</Text></Pressable>
+          <Pressable onPress={() => { tap(); setTo(undefined); setToCity(undefined); }}><Text style={{ ...FONT.bodySemi, fontSize: 15, color: t.brandText }}>← See everywhere your passport can go</Text></Pressable>
         </>
       )}
     </Screen>

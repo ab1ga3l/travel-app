@@ -26,6 +26,7 @@ export default function Profile() {
   const [sheet, setSheet] = useState(false);
   const [name, setName] = useState(profile?.name ?? "");
   const [employer, setEmployer] = useState(profile?.employer ?? "");
+  const [customVibe, setCustomVibe] = useState(profile?.customVibe ?? "");
   if (!profile) return null;
   const picks = profile.picks ?? picksFrom(profile.vibes, profile.interests);
   const beenList = Array.from(new Set(places.filter((p) => p.status === "been").map((p) => p.country)));
@@ -78,6 +79,11 @@ export default function Profile() {
 
       <Group title="Your vibe">
         <Row gap={6} wrap>{VIBE_PICKS.map((v) => <Chip key={v.id} label={`${v.emoji} ${v.label}`} on={picks.includes(v.id)} onPress={() => toggle(v.id)} />)}</Row>
+        <View style={{ gap: 6 }}>
+          <Muted style={{ fontSize: 13 }}>Other (your own words)</Muted>
+          <TextInput value={customVibe} onChangeText={setCustomVibe} onBlur={() => saveProfile({ ...profile, customVibe: customVibe.trim() || undefined })} placeholder="e.g. jazz bars, birdwatching" placeholderTextColor={t.muted} maxLength={80}
+            style={{ backgroundColor: t.surface2, borderRadius: R.sm, borderWidth: 1, borderColor: t.line, color: t.ink, ...FONT.body, fontSize: 16, paddingHorizontal: 14, paddingVertical: 12, outlineWidth: 0 }} />
+        </View>
       </Group>
 
       <Group title={`How ${APP.assistant} talks to you`}>
@@ -111,7 +117,7 @@ export default function Profile() {
 
       <Group title="Account">
         {!cloudEnabled ? <Muted>Accounts open soon. Until then, everything is saved on this phone.</Muted>
-          : session ? <><Muted>Signed in as {session.user.phone ? `+${session.user.phone}` : session.user.email}</Muted><Button label="Sign out" kind="ghost" small onPress={signOut} /></>
+          : session ? <><Muted>Signed in as {session.user.email}</Muted><Button label="Sign out" kind="ghost" small onPress={signOut} /></>
           : <><Muted>You&apos;re using {APP.name} as a guest. Create a free account to sync trips and invite friends.</Muted><Button label="Create account or log in" small onPress={exitGuest} /></>}
         <Row gap={16}>
           <Pressable onPress={() => Linking.openURL(`${LIVE_SITE}/privacy`)}><Text style={{ ...FONT.bodySemi, fontSize: 14, color: t.brandText }}>Privacy policy</Text></Pressable>

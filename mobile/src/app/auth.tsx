@@ -1,26 +1,18 @@
 // Step 1: sign in or create an account. Google first, or a 6-digit code by email (Apple too on iPhone).
 // Nobody gets stuck: if a method fails we say why and offer the others, and "Continue without an account"
-// is always there. Phone (SMS) sign-in returns when an SMS provider is set up (EXPO_PUBLIC_PHONE_LOGIN=1).
+// is always there. We don't use phone numbers for sign-in.
 import * as Linking from "expo-linking";
 import * as WebBrowser from "expo-web-browser";
 import { useRef, useState } from "react";
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, type TextInputInstance, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { CountryPicker } from "@/components/CountryPicker";
 import { Icon, type IconName } from "@/components/Icon";
 import { tap } from "@/components/ui";
 import { useApp } from "@/lib/store";
 import { cloudEnabled, sb } from "@/lib/supabase";
 import { APP } from "@/shared/site";
-import { flag } from "@/shared/world";
 import { FONT, useTheme, withAlpha } from "@/theme";
 
-const PHONE_LOGIN = process.env.EXPO_PUBLIC_PHONE_LOGIN === "1";
-const DIAL: Record<string, string> = {
-  KE: "254", NG: "234", GH: "233", ZA: "27", UG: "256", TZ: "255", RW: "250", ET: "251", EG: "20", MA: "212", SN: "221", CM: "237",
-  CI: "225", ZW: "263", ZM: "260", MW: "265", MZ: "258", BW: "267", NA: "264", GB: "44", US: "1", CA: "1", IN: "91", PK: "92",
-  BD: "880", PH: "63", AE: "971", DE: "49", FR: "33", NL: "31", IT: "39", ES: "34", PT: "351", AU: "61", CN: "86", BR: "55",
-};
 type Provider = "google" | "apple";
 const pname = (p: Provider) => (p === "google" ? "Google" : "Apple");
 
@@ -30,32 +22,27 @@ export default function Auth() {
   const t = useTheme();
   const insets = useSafeAreaInsets();
   const { continueAsGuest } = useApp();
-  const [mode, setMode] = useState<"email" | "phone">("email");
-  const [country, setCountry] = useState("KE");
-  const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
   const [code, setCode] = useState("");
   const [sent, setSent] = useState(false);
   const [busy, setBusy] = useState<"" | "code" | "verify" | Provider>("");
   const [msg, setMsg] = useState("");
-  const [failed, setFailed] = useState<"" | "email" | "phone" | Provider>("");
+  const [failed, setFailed] = useState<"" | "email" | Provider>("");
   const codeRef = useRef<TextInputInstance>(null);
 
-  const dial = DIAL[country] ?? "";
-  const fullPhone = `+${dial}${phone.replace(/\D/g, "").replace(/^0+/, "")}`;
-  const valid = mode === "phone" ? phone.replace(/\D/g, "").length >= 7 : /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
+  const valid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
   const fail = (what: typeof failed, text: string) => { setFailed(what); setMsg(text); };
 
   const send = async () => {
     const c = sb(); if (!c) return continueAsGuest();
     setBusy("code"); setMsg(""); setFailed("");
     try {
-      const { error } = mode === "phone" ? await c.auth.signInWithOtp({ phone: fullPhone }) : await c.auth.signInWithOtp({ email: email.trim(), options: { shouldCreateUser: true } });
+      const { error } = await c.auth.signInWithOtp({ email: email.trim(), options: { shouldCreateUser: true } });
       if (error) {
         const limited = /rate|too many|seconds/i.test(error.message);
-        fail(mode, limited ? "Too many codes were sent just now. Wait a minute, or continue with Google." : mode === "phone" ? "We couldn't text that number. Check it, or use Google or email." : "We couldn't email that address. Check it, or continue with Google.");
+        fail("email", limited ? "Too many codes were sent just now. Wait a minute, or continue with Google." : "We couldn't email that address. Check it, or continue with Google.");
       } else { setSent(true); setTimeout(() => codeRef.current?.focus(), 300); }
-    } catch { fail(mode, "We couldn't reach the server. Check your internet, or continue without an account for now."); }
+    } catch { fail("email", "We couldn't reach the server. Check your internet, or continue without an account for now."); }
     finally { setBusy(""); }
   };
 
@@ -63,7 +50,7 @@ export default function Auth() {
     const c = sb(); if (!c) return;
     setBusy("verify"); setMsg("");
     try {
-      const { error } = mode === "phone" ? await c.auth.verifyOtp({ phone: fullPhone, token: code, type: "sms" }) : await c.auth.verifyOtp({ email: email.trim(), token: code, type: "email" });
+      const { error } = await c.auth.verifyOtp({ email: email.trim(), token: code, type: "email" });
       if (error) setMsg(/expired/i.test(error.message) ? "That code has expired. Tap Resend for a new one." : "That code didn't work. Check it, or tap Resend.");
     } catch { setMsg("We couldn't reach the server. Check your internet and try again."); }
     finally { setBusy(""); }
@@ -94,7 +81,7 @@ export default function Auth() {
     } finally { setBusy((b) => (b === provider ? "" : b)); }
   };
 
-  const field = { flexDirection: "row" as const, alignItems: "center" as const, gap: 12, backgroundColor: t.surface, borderWidth: 1, borderColor: failed === mode ? t.stop : t.line, borderRadius: 18, paddingHorizontal: 16, height: 58 };
+  const field = { flexDirection: "row" as const, alignItems: "center" as const, gap: 12, backgroundColor: t.surface, borderWidth: 1, borderColor: failed === "email" ? t.stop : t.line, borderRadius: 18, paddingHorizontal: 16, height: 58 };
   const input = { flex: 1, color: t.ink, fontSize: 17, ...FONT.body, height: "100%" as const, outlineWidth: 0 };
 
   const Logo = (
@@ -140,49 +127,27 @@ export default function Auth() {
             </View>
 
             {/* Social sign-in first: fastest, no codes */}
-            <SocialButton name="google" label="Continue with Google" busy={busy === "google"} onPress={() => oauth("google")} highlight={failed === "email" || failed === "phone"} />
+            <SocialButton name="google" label="Continue with Google" busy={busy === "google"} onPress={() => oauth("google")} highlight={failed === "email"} />
             {Platform.OS === "ios" && <SocialButton name="apple" label="Continue with Apple" busy={busy === "apple"} onPress={() => oauth("apple")} />}
 
             <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
               <View style={{ flex: 1, height: 1, backgroundColor: t.line }} />
-              <Text style={{ ...FONT.bodyMedium, fontSize: 13, color: t.muted }}>or get a code by {PHONE_LOGIN ? "email or text" : "email"}</Text>
+              <Text style={{ ...FONT.bodyMedium, fontSize: 13, color: t.muted }}>or get a code by email</Text>
               <View style={{ flex: 1, height: 1, backgroundColor: t.line }} />
             </View>
 
-            {PHONE_LOGIN && (
-              <View style={{ flexDirection: "row", backgroundColor: t.surface, borderRadius: 14, padding: 4, borderWidth: 1, borderColor: t.line }}>
-                {(["email", "phone"] as const).map((m) => (
-                  <Pressable key={m} onPress={() => { tap(); setMode(m); setMsg(""); setFailed(""); }} style={{ flex: 1, paddingVertical: 10, borderRadius: 10, alignItems: "center", backgroundColor: mode === m ? t.surface2 : "transparent" }}>
-                    <Text style={{ ...FONT.bodySemi, fontSize: 15, color: mode === m ? t.ink : t.muted }}>{m === "phone" ? "Phone number" : "Email"}</Text>
-                  </Pressable>
-                ))}
-              </View>
-            )}
-
-            {mode === "phone" ? (
-              <View style={field}>
-                <CountryPicker value={country} onChange={setCountry} label="Country code" trigger={(open) => (
-                  <Pressable onPress={open} style={{ flexDirection: "row", alignItems: "center", gap: 6, paddingRight: 10, borderRightWidth: 1, borderRightColor: t.line, height: 30 }}>
-                    <Text style={{ fontSize: 20 }}>{flag(country)}</Text>
-                    <Text style={{ ...FONT.bodySemi, fontSize: 16, color: t.ink }}>+{dial}</Text>
-                  </Pressable>
-                )} />
-                <TextInput value={phone} onChangeText={(v) => { setPhone(v); setFailed(""); }} placeholder="712 345 678" placeholderTextColor={t.muted} keyboardType="phone-pad" autoComplete="tel" textContentType="telephoneNumber" style={input} />
-              </View>
-            ) : (
-              <View style={field}>
+            <View style={field}>
                 <Icon name="mail" color={t.muted} />
                 <TextInput value={email} onChangeText={(v) => { setEmail(v); setFailed(""); }} onSubmitEditing={() => valid && send()} placeholder="you@example.com" placeholderTextColor={t.muted} keyboardType="email-address" autoCapitalize="none" autoComplete="email" textContentType="emailAddress" returnKeyType="send" style={input} />
               </View>
-            )}
             <PrimaryButton label="Send me a code" busy={busy === "code"} disabled={!valid || !!busy} onPress={send} />
             {msg ? <Text accessibilityRole="alert" style={{ ...FONT.body, fontSize: 14, lineHeight: 20, color: t.stop, textAlign: "center" }}>{msg}</Text> : null}
           </View>
         ) : (
           <View style={{ marginTop: 28, gap: 22 }}>
             <View style={{ alignItems: "center", gap: 6 }}>
-              <Text style={{ ...FONT.bodyBold, fontSize: 30, color: t.ink, letterSpacing: -0.5 }}>Check your {mode === "phone" ? "messages" : "email"}</Text>
-              <Text style={{ ...FONT.body, fontSize: 16, color: t.muted, textAlign: "center" }}>Enter the 6-digit code we sent to{"\n"}<Text style={{ color: t.ink, ...FONT.bodySemi }}>{mode === "phone" ? fullPhone : email.trim()}</Text></Text>
+              <Text style={{ ...FONT.bodyBold, fontSize: 30, color: t.ink, letterSpacing: -0.5 }}>Check your email</Text>
+              <Text style={{ ...FONT.body, fontSize: 16, color: t.muted, textAlign: "center" }}>Enter the 6-digit code we sent to{"\n"}<Text style={{ color: t.ink, ...FONT.bodySemi }}>{email.trim()}</Text></Text>
             </View>
             <Pressable onPress={() => codeRef.current?.focus()} style={{ flexDirection: "row", justifyContent: "center", gap: 10 }}>
               {Array.from({ length: 6 }, (_, i) => (

@@ -9,7 +9,9 @@ import { useApp } from "@/lib/store";
 import { currencyFor } from "@/shared/money";
 import { RETREAT_IDEAS } from "@/shared/teams";
 import { buildTrip } from "@/shared/tripBuild";
-import type { PlanItem } from "@/shared/tripTypes";
+import { tripFromPlan, type AiPlan } from "@/shared/tripText";
+import { API_URL, apiReady } from "@/lib/supabase";
+import type { PlanItem, TripBrief } from "@/shared/tripTypes";
 import { flag, nameOf } from "@/shared/world";
 import { FONT, useTheme } from "@/theme";
 
@@ -56,9 +58,36 @@ export default function NewRetreat() {
     const n = Math.max(1, Number(people) || 1);
     const days = start && end ? Math.max(1, Math.round((Date.parse(end) - Date.parse(start)) / 864e5) + 1) : 3;
     const base = buildTrip({ name: name.trim() || `${company.trim()} retreat`, country, vibes: [], occasion: "work", company: "friends", people: n, start, end, budgetPerPerson: Number(budget) || 0, currency }, { ...profile }, session?.user.id);
+    // Ask Aviora for a real agenda; fall back to our starter agenda and an organiser checklist.
+    let items = starterAgenda(days, place || nameOf(country)).map((i) => ({ ...i, id: uid() }));
+    let brief: TripBrief = {
+      summary: `${days}-day ${purpose.toLowerCase()} for ${n} people from ${company.trim()} in ${place || nameOf(country)}. A starter agenda you can change in the Plan tab.`,
+      budget: Number(budget) ? [{ label: "Budget a head", amount: Number(budget) }] : [],
+      tips: [
+        "Book the venue and a block of rooms first; group rates usually need a signed contract and a deposit.",
+        "Ask everyone to fill in their details in the Team tab: passport expiry, dietary needs and an emergency contact.",
+        "Check visas in the Team tab early. Anyone who needs an embassy visa should apply 2–3 months before.",
+        "Agree airport transfers and a meeting point, and share the agenda link with everyone.",
+        "Plan one session people will remember and leave real free time. Tired teams don't do strategy well.",
+      ],
+      packing: ["Laptop and charger", "Smart-casual outfit for dinner", "Comfortable shoes for the activity", "Passport and visa approval"],
+      by: "quick",
+    };
+    if (apiReady) {
+      try {
+        const sentence = `A ${days}-day company retreat (${purpose}) for ${n} people from ${company.trim()} in ${place ? `${place}, ` : ""}${nameOf(country)}${place ? " (keep it in this place)" : ""}${start ? ` starting ${start}` : ""}. Include arrivals, working sessions, a team activity, meals, free time and departure.${Number(budget) ? ` Budget about ${currency} ${Number(budget).toLocaleString()} a head.` : ""}`;
+        const res = await fetch(`${API_URL}/api/plan-trip`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: sentence, currency, passport: profile.passport, home: profile.home, vibes: [], budget: profile.budget, pace: "balanced" }) });
+        const j = await res.json().catch(() => ({}));
+        if (res.ok && j.plan?.days?.length) {
+          const ai = tripFromPlan(j.plan as AiPlan, profile, session?.user.id);
+          if (ai.items.length) { items = ai.items; brief = ai.brief ?? brief; }
+        }
+      } catch { /* offline: keep the starter agenda */ }
+    }
     const trip = {
       ...base,
-      items: starterAgenda(days, place || nameOf(country)).map((i) => ({ ...i, id: uid() })),
+      items,
+      brief,
       members: base.members.map((m) => (m.role === "owner" ? { ...m, status: "confirmed" as const } : m)),
       team: { company: company.trim(), budgetPerHead: Number(budget) || undefined, purpose },
       pot: { ...base.pot, target: 0 },
@@ -95,7 +124,7 @@ export default function NewRetreat() {
             );
           })}
         </ScrollView>
-        <CountryPicker label="Or choose any country" value={country} onChange={(c) => { setCountry(c); setPlace(""); }} placeholder="Choose a country" />
+        <CountryPicker label="Or search any country or city" cities value={country} city={place || undefined} onChange={(c, cityName) => { setCountry(c); setPlace(cityName ?? ""); }} placeholder="Country or city" />
       </View>
 
       <Row gap={8}>

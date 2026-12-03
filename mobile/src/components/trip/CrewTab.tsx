@@ -12,6 +12,7 @@ import { flag, nameOf } from "@/shared/world";
 import { FONT, useTheme } from "@/theme";
 import { MONO } from "@/components/BoardingPass";
 import { type TabProps, openWhatsApp, uid } from "./shared";
+import { tripLink } from "@/lib/shareTrip";
 
 export function CrewTab({ trip, me, canManage, update }: TabProps) {
   const t = useTheme();
@@ -20,7 +21,7 @@ export function CrewTab({ trip, me, canManage, update }: TabProps) {
   const [passport, setPassport] = useState(me.passport);
   const [copied, setCopied] = useState(false);
   const isOwner = me.role === "owner";
-  const invite = `✈️ Join "${trip.name}" (${nameOf(trip.country)}) on ${APP.name}! Plan, vote and track the pot together. Open the app → Trips → Join, and use code ${trip.code}.`;
+  const invite = `✈️ Join "${trip.name}" (${nameOf(trip.country)}) on ${APP.name}! See the plan: ${tripLink(trip)}\nTo join: open the app → Trips → Join, and use code ${trip.code}.`;
 
   const setRole = (id: string, role: Member["role"]) => update((x) => ({ ...x, members: x.members.map((m) => (m.id === id ? { ...m, role } : m.role === "treasurer" && role === "treasurer" ? { ...m, role: "member" } : m)) }));
   const confirmDelete = () => {

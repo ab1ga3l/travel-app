@@ -12,6 +12,7 @@ import { countryByCode } from "@/shared/countries";
 import { EXTRAS } from "@/shared/countryExtras";
 import { gemsFor } from "@/shared/gems";
 import { localTime, multiZone, timeDiff } from "@/shared/travel";
+import { scamsFor } from "@/shared/scams";
 import { countryPhoto, gemPhoto } from "@/shared/photos";
 import { vibeInfo } from "@/shared/site";
 import { nameOf, visaLabel, type VisaCode } from "@/shared/world";
@@ -161,6 +162,8 @@ export default function CountryScreen() {
 
       {ex && (
         <View style={{ gap: 12 }}>
+          <H2>Tourist scams to watch for</H2>
+          <Card style={{ gap: 8 }}>{scamsFor(cc).slice(0, 6).map((d) => <Body key={d}>🚩  {d}</Body>)}</Card>
           <H2>Do&apos;s and don&apos;ts</H2>
           <Card style={{ gap: 8 }}>
             {ex.dos.map((d) => <Body key={d}>👍🏾  {d}</Body>)}

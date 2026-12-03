@@ -23,7 +23,7 @@ export function DateField({ label, value, onChange, min }: { label: string; valu
 
   return (
     <View style={{ gap: 6, flexGrow: 1, flexShrink: 1, minWidth: 110 }}>
-      <Label>{label}</Label>
+      {label ? <Label>{label}</Label> : null}
       <Pressable accessibilityRole="button" onPress={() => { tap(); setOpen(true); }}
         style={{ backgroundColor: t.surface2, borderRadius: R.sm, borderWidth: 1, borderColor: t.line, paddingHorizontal: 14, paddingVertical: 13 }}>
         <Text style={{ ...FONT.bodyMedium, fontSize: 15.5, color: value ? t.ink : t.muted }}>{value ? prettyDate(value) : "Pick a date"}</Text>
