@@ -1,3 +1,4 @@
+// In the browser, coming back from Google puts the session in the address; detectSessionInUrl reads it.
 // Supabase client for accounts, group trips, votes and the community.
 // Without EXPO_PUBLIC_SUPABASE_URL / EXPO_PUBLIC_SUPABASE_ANON_KEY the app runs in "on this phone" mode.
 import "expo-sqlite/localStorage/install";
@@ -10,7 +11,7 @@ const anon = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY;
 let client: SupabaseClient | null = null;
 export function sb(): SupabaseClient | null {
   if (!url || !anon) return null;
-  if (!client) client = createClient(url, anon, { auth: { storage: localStorage, autoRefreshToken: true, persistSession: true, detectSessionInUrl: false } });
+  if (!client) client = createClient(url, anon, { auth: { storage: localStorage, autoRefreshToken: true, persistSession: true, detectSessionInUrl: Platform.OS === "web" } });
   return client;
 }
 export const cloudEnabled = Boolean(url && anon);
