@@ -26,7 +26,7 @@ export const COUNTRY_PHOTOS: Record<string, Photo> = {
   "IT": { title: "Amalfi Coast", url: "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3d/Amalfi_Coast_%28Italy%2C_October_2020%29_-_75_%2850558355441%29.jpg/960px-Amalfi_Coast_%28Italy%2C_October_2020%29_-_75_%2850558355441%29.jpg" },
   "JP": { title: "Mount Fuji", url: "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f8/View_of_Mount_Fuji_from_%C5%8Cwakudani_20211202.jpg/960px-View_of_Mount_Fuji_from_%C5%8Cwakudani_20211202.jpg" },
   "KE": { title: "Maasai Mara", url: "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e9/Sunset_and_clouds_over_Maasai_Mara_savanna_landscape%2C_Kenya.jpg/960px-Sunset_and_clouds_over_Maasai_Mara_savanna_landscape%2C_Kenya.jpg" },
-  "KR": { title: "Jeju Island", url: "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c6/Jeju_Island.jpg/960px-Jeju_Island.jpg" },
+  "KR": { title: "Gyeongbokgung", url: "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/63/%EA%B4%91%ED%99%94%EB%AC%B8_%EC%9B%94%EB%8C%80.jpg/960px-%EA%B4%91%ED%99%94%EB%AC%B8_%EC%9B%94%EB%8C%80.jpg" },
   "LK": { title: "Galle Fort", url: "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/77/Galle_Fort.jpg/960px-Galle_Fort.jpg" },
   "MA": { title: "Chefchaouen", url: "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7c/Chefchaouen-the-blue-city-of-morocco-with-palm-trees-and-the-mountain-view-in-the-backrgound.jpg/960px-Chefchaouen-the-blue-city-of-morocco-with-palm-trees-and-the-mountain-view-in-the-backrgound.jpg" },
   "MU": { title: "Chamarel", url: "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/fe/2006-10-02_Chamarel_Waterfalls.jpg/960px-2006-10-02_Chamarel_Waterfalls.jpg" },
@@ -39,6 +39,7 @@ export const COUNTRY_PHOTOS: Record<string, Photo> = {
   "PE": { title: "Machu Picchu", url: "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/bb/Machu_Picchu%2C_2023_%28012%29.jpg/960px-Machu_Picchu%2C_2023_%28012%29.jpg" },
   "PH": { title: "Chocolate Hills", url: "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/af/Chocolate_Hills_Bohol.JPG/960px-Chocolate_Hills_Bohol.JPG" },
   "PT": { title: "Belém Tower", url: "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/65/Torre_Bel%C3%A9m_April_2009-4a.jpg/960px-Torre_Bel%C3%A9m_April_2009-4a.jpg" },
+  "RW": { title: "Kigali", url: "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2d/High_Angle_View_Of_Kigali_City_Street_on_November_29%2C_2018._Emmanuel_Kwizera.jpg/960px-High_Angle_View_Of_Kigali_City_Street_on_November_29%2C_2018._Emmanuel_Kwizera.jpg" },
   "SG": { title: "Marina Bay Sands", url: "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c7/Marina_Bay_Sands_%28I%29.jpg/960px-Marina_Bay_Sands_%28I%29.jpg" },
   "SN": { title: "Lake Retba", url: "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3f/RetbaLakeShore.jpg/960px-RetbaLakeShore.jpg" },
   "TH": { title: "Phi Phi Islands", url: "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e7/KohPhiPhi.JPG/960px-KohPhiPhi.JPG" },
@@ -50,6 +51,8 @@ export const COUNTRY_PHOTOS: Record<string, Photo> = {
   "ZA": { title: "Table Mountain", url: "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/dc/Table_Mountain_DanieVDM.jpg/960px-Table_Mountain_DanieVDM.jpg" },
 };
 export const GEM_PHOTOS: Record<string, Photo> = {
+  "tz-chemka": { title: "Kikuletwa Hot Springs", url: "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b3/Chemka_Hotsrings_4.jpg/960px-Chemka_Hotsrings_4.jpg" },
+  "za-coffee-bay": { title: "Coffee Bay", url: "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/34/Coffee_Bay.jpg/960px-Coffee_Bay.jpg" },
   "eg-dahab": { title: "Dahab", url: "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/03/Dahab_-_Egypte_07-2012_%287614814042%29.jpg/960px-Dahab_-_Egypte_07-2012_%287614814042%29.jpg" },
   "eg-siwa": { title: "Siwa Oasis", url: "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/af/%D9%8A%D9%88%D9%85_%D8%AC%D8%AF%D9%8A%D8%AF.jpg/960px-%D9%8A%D9%88%D9%85_%D8%AC%D8%AF%D9%8A%D8%AF.jpg" },
   "et-entoto": { title: "Mount Entoto", url: "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c1/ET_Addis_asv2018-01_img16_Entoto.jpg/960px-ET_Addis_asv2018-01_img16_Entoto.jpg" },

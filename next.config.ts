@@ -18,6 +18,15 @@ const nextConfig: NextConfig = {
       { source: "/fonts/:path*", headers: [{ key: "Cache-Control", value: "public, max-age=2592000" }] },
     ];
   },
+  // Personal screens live in the app now; the website keeps the landing page and the public guides.
+  async redirects() {
+    const toApp = (from: string, to = from) => ({ source: from, destination: `/app${to}`, permanent: false });
+    return [
+      toApp("/trips"), toApp("/trips/new", "/trip/new"), toApp("/trips/:id", "/trip/:id"),
+      toApp("/map"), toApp("/profile"), toApp("/join"), toApp("/ask"), toApp("/safety"), toApp("/move"), toApp("/community"),
+      toApp("/welcome", ""), toApp("/setup", ""), toApp("/auth", ""), toApp("/pocket", ""),
+    ];
+  },
   // The phone app's web preview lives in public/app (built with `npm run preview:site` in mobile/).
   // Any /app/... page that isn't a file is handled by the app's own router.
   async rewrites() {

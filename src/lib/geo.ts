@@ -74,6 +74,7 @@ export async function getRates(): Promise<{ base: string; rates: Record<string, 
 export const convert = (amount: number, from: string, to: string, rates: Record<string, number>) =>
   rates[from] && rates[to] ? (amount / rates[from]) * rates[to] : null;
 export const fmtMoney = (n: number, cur: string) => {
-  try { return new Intl.NumberFormat(undefined, { style: "currency", currency: cur, maximumFractionDigits: n >= 100 ? 0 : 2 }).format(n); }
+  const whole = n >= 100 || Number.isInteger(n);
+  try { return new Intl.NumberFormat(undefined, { style: "currency", currency: cur, minimumFractionDigits: whole ? 0 : 2, maximumFractionDigits: whole ? 0 : 2 }).format(whole ? Math.round(n) : n); }
   catch { return `${cur} ${Math.round(n).toLocaleString()}`; }
 };

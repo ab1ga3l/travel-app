@@ -1,93 +1,56 @@
-"use client";
-import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useMemo } from "react";
-import { CountryCard } from "@/components/Cards";
-import { TripCard } from "@/components/TripCard";
-import { TONE_COLORS, WorldMap } from "@/components/WorldMap";
-import { COUNTRIES } from "@/lib/countries";
-import { matchScore } from "@/lib/match";
-import { useApp, useVisaRow } from "@/lib/store";
-import { tripPhase } from "@/lib/tripTypes";
-import { flag, nameOf, visaLabel, VISA_SOURCE, type VisaCode } from "@/lib/world";
+import type { Metadata } from "next";
+import { APP } from "@/lib/site";
 
-const ease = (v: VisaCode | undefined) => (v == null ? 1 : typeof v === "number" || v === "vf" || v === "voa" ? 3 : v === "eta" || v === "ev" ? 2 : v === "vr" ? 1 : 0);
-const GROUPS = [
-  { id: "free", title: "Visa-free", hint: "Just your passport", tone: "free", test: (v: VisaCode) => typeof v === "number" || v === "vf" },
-  { id: "voa", title: "Visa on arrival", hint: "Get it at the airport", tone: "free", test: (v: VisaCode) => v === "voa" },
-  { id: "online", title: "eVisa / online", hint: "Apply online before", tone: "easy", test: (v: VisaCode) => v === "ev" || v === "eta" },
-  { id: "vr", title: "Visa required", hint: "Apply at an embassy", tone: "hard", test: (v: VisaCode) => v === "vr" },
-] as const;
-const MONTH = new Date().getMonth() + 1;
+export const metadata: Metadata = {
+  title: `${APP.name}: trips and retreats, built for African passports`,
+  description: "Know where your passport can go, plan trips with your people, and run company retreats: visas, group plans, a shared pot, safety check-ins and your world map.",
+};
 
-export default function Home() {
-  const { ready, profile, tripDocs, places } = useApp();
-  const router = useRouter();
-  const row = useVisaRow(profile?.passport);
+const FEATURES: [string, string, string, string][] = [
+  ["visa", "Know where your passport can go", "Pick a destination and the answer lands as a stamp: visa-free, on arrival, eVisa or embassy, with the documents to bring and a checklist to tick.", "Passport control: Kenya to France, visa required"],
+  ["pass", "Plan it with your people", "Describe a trip and Aviora builds the plan. Friends join with a code. Every trip is a boarding pass with the countdown, the crew and the pot.", "A trip shown as a boarding pass"],
+  ["page", "Remember it", "Every trip becomes a passport page with its stamp, your photos and your friends' signatures, ready to share.", "A trip's passport page with a signature"],
+  ["team", "Run company retreats", "Switch to Teams: attendees from a spreadsheet, visas for every passport, rooms, budget, announcements and duty of care.", "The company retreat dashboard"],
+];
 
-  const lists = useMemo(() => {
-    const out: Record<string, { code: string; v: VisaCode }[]> = { free: [], voa: [], online: [], vr: [] };
-    if (!row) return out;
-    for (const [code, v] of Object.entries(row) as [string, VisaCode][]) {
-      if (code === profile?.passport) continue;
-      const g = GROUPS.find((x) => x.test(v));
-      if (g) out[g.id].push({ code, v });
-    }
-    for (const k in out) out[k].sort((a, b) => nameOf(a.code).localeCompare(nameOf(b.code)));
-    return out;
-  }, [row, profile?.passport]);
-
-  const colors = useMemo(() => {
-    const m: Record<string, string> = {};
-    if (row) for (const [code, v] of Object.entries(row) as [string, VisaCode][]) m[code] = TONE_COLORS[visaLabel(v).tone] ?? "var(--muted)";
-    if (profile?.passport) m[profile.passport] = "var(--ink)";
-    return m;
-  }, [row, profile?.passport]);
-
-  const picks = useMemo(() => {
-    if (!profile) return [];
-    return COUNTRIES.filter((c) => c.code !== profile.passport)
-      .map((c) => ({ c, s: matchScore(c, profile.vibes) + ease(row?.[c.code] as VisaCode) * 12 + (c.region === "africa" ? 4 : 0) }))
-      .sort((a, b) => b.s - a.s).slice(0, 10).map((x) => x.c);
-  }, [profile, row]);
-
-
-
-  if (!ready || !profile) return <div className="muted">Loading…</div>;
-  const active = tripDocs.filter((t) => tripPhase(t) !== "past").sort((a, b) => (a.start ?? "9").localeCompare(b.start ?? "9"));
-  const been = places.filter((p) => p.status === "been").length;
-  const easy = lists.free.length + lists.voa.length;
-
+export default function Landing() {
   return (
-    <div className="stack-lg fade-in" style={{ maxWidth: 980 }}>
-      <section className="stack" style={{ gap: 14 }}>
-        <span className="eyebrow">Hey {profile.name.split(" ")[0] || "traveller"} {flag(profile.passport)}</span>
-        <h1>Where are we <span className="gradient-text">going next?</span></h1>
-        <div className="row"><Link href="/trips/new" className="btn btn-sun">＋ Plan a trip</Link></div>
-      </section>
-
-      {active[0] && <div style={{ maxWidth: 520 }}><TripCard t={active[0]} /></div>}
-
-      <section className="section">
-        <div className="between">
-          <h2>Where you can go</h2>
-          <span className="muted"><strong style={{ color: "var(--mint)" }}>{row ? easy : "…"}</strong> visa-free</span>
-        </div>
-        <div className="card" style={{ padding: 12 }}>
-          <WorldMap colors={colors} onPick={(c) => router.push(`/visa/${profile.passport.toLowerCase()}/${c.toLowerCase()}`)} label={`Visa map for ${nameOf(profile.passport)} passport holders`} />
-          <div className="legend" style={{ padding: "8px 4px 0" }}>
-            <span><i style={{ background: "var(--mint)" }} />Visa-free</span>
-            <span><i style={{ background: "var(--gold)" }} />eVisa</span>
-            <span><i style={{ background: "var(--sunrise)" }} />Visa needed</span>
-            <span><i style={{ background: "var(--ink)" }} />Home</span>
+    <div className="stack-lg fade-in landing">
+      <section className="landing-hero">
+        <div className="stack" style={{ gap: 14 }}>
+          <span className="eyebrow">Built for African passports</span>
+          <h1>Plan trips that actually happen.</h1>
+          <p className="muted" style={{ fontSize: "1.12rem", maxWidth: 560 }}>
+            Visas for your passport, plans with your people, a shared pot, safety check-ins and a map of everywhere you&apos;ve been. For your own trips and for your team&apos;s retreats.
+          </p>
+          <div className="row" style={{ gap: 12 }}>
+            <a className="btn btn-sun" href="/app">Open the app</a>
+            <a className="btn btn-ghost" href="/teams">For teams</a>
           </div>
+          <p className="muted" style={{ fontSize: "0.9rem" }}>Free. Works in your phone&apos;s browser today; iPhone and Android apps are on the way.</p>
         </div>
-        <p className="muted" style={{ fontSize: "0.8rem" }}>Tap a country for details. {VISA_SOURCE.name}, {VISA_SOURCE.updated}. Always confirm before you book.</p>
+        <img className="phone-shot" src="/landing/home.jpg" alt="The app's home screen with an evening sky over Kilimanjaro" width={600} height={1022} />
       </section>
 
-      <section className="section">
-        <div className="between"><h2>Go now</h2><Link href="/discover" className="btn btn-ghost btn-sm">Explore all</Link></div>
-        <div className="scroll-x">{picks.slice(0, 6).map((c) => <CountryCard key={c.code} c={c} width={290} />)}</div>
+      {FEATURES.map(([img, title, text, alt], i) => (
+        <section key={img} className={`landing-feature${i % 2 ? " flip" : ""}`}>
+          <img className="phone-shot" src={`/landing/${img}.jpg`} alt={alt} width={600} height={1022} loading="lazy" />
+          <div className="stack" style={{ gap: 10 }}>
+            <h2>{title}</h2>
+            <p className="muted" style={{ fontSize: "1.05rem" }}>{text}</p>
+          </div>
+        </section>
+      ))}
+
+      <section className="grid-2">
+        <a className="card" href="/visa"><h3>Check a visa →</h3><p className="muted">Any passport to any country, with fees, documents and official links.</p></a>
+        <a className="card" href="/discover"><h3>Country guides →</h3><p className="muted">When to go, what a day costs, where to stay and hidden gems.</p></a>
+      </section>
+
+      <section className="card stack" style={{ alignItems: "flex-start" }}>
+        <h2>Ready when you are</h2>
+        <p className="muted">Open {APP.name} on your phone. Add it to your home screen and it works like an app.</p>
+        <a className="btn btn-sun" href="/app">Open the app</a>
       </section>
     </div>
   );

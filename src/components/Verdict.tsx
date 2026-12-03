@@ -80,7 +80,7 @@ export function Verdict({ gemId }: { gemId: string }) {
       {!client ? (
         <p className="muted" style={{ fontSize: "0.9rem" }}>Ratings switch on when accounts are connected.</p>
       ) : !session ? (
-        <div className="row"><span className="muted">Sign in to add your verdict.</span><Link href="/profile" className="btn btn-soft btn-sm">Sign in</Link></div>
+        <div className="row"><span className="muted">Sign in to add your verdict.</span><a href="/app/profile" className="btn btn-soft btn-sm">Sign in</a></div>
       ) : (
         <div className="stack">
           <div className="row">

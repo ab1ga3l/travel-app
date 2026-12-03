@@ -53,10 +53,13 @@ export function travelStreak(places: Place[]) {
 
 /** Days in a row (ending today or yesterday) with at least one snap. */
 export function snapStreak(places: Place[]) {
-  const days = new Set(places.flatMap((p) => p.snaps ?? []).map((s) => s.at.slice(0, 10)));
+  const days = new Set(places.flatMap((p) => p.snaps ?? []).map((s) => localDay(new Date(s.at))));
   const d = new Date();
-  if (!days.has(d.toISOString().slice(0, 10))) d.setDate(d.getDate() - 1);
+  if (!days.has(localDay(d))) d.setDate(d.getDate() - 1);
   let n = 0;
-  while (days.has(d.toISOString().slice(0, 10))) { n++; d.setDate(d.getDate() - 1); }
+  while (days.has(localDay(d))) { n++; d.setDate(d.getDate() - 1); }
   return n;
 }
+
+/** YYYY-MM-DD in the phone's own time zone (not UTC), so a 1 a.m. snap counts for today. */
+export const localDay = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;

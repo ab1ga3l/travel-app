@@ -1,3 +1,4 @@
+import { countryPhoto } from "@/lib/photos";
 // Generated country "poster": a night card with a soft glow, thin contour rings
 // (like a map, or the circles of adire cloth) and a lime dashed route: "you can go".
 // Calm on purpose: one quiet tint per region, the lime route is the only bright thing.
@@ -51,11 +52,12 @@ export function PosterArt({ code, region, id }: { code: string; region: string; 
 }
 
 export function Poster({
-  code, name, region, topRight, bottom, height = 190,
-}: { code: string; name: string; region: string; topRight?: React.ReactNode; bottom?: React.ReactNode; height?: number }) {
+  code, name, region, topRight, bottom, height = 190, photo = countryPhoto(code)?.url,
+}: { code: string; name: string; region: string; topRight?: React.ReactNode; bottom?: React.ReactNode; height?: number; photo?: string }) {
   return (
     <div className="poster" style={{ minHeight: height }}>
       <PosterArt code={code} region={region} />
+      {photo && <><img className="p-photo" src={photo} alt="" loading="lazy" /><span className="p-shade" aria-hidden="true" /></>}
       <div className="p-top">
         <span className="p-flag" aria-hidden="true">{flag(code)}</span>
         {topRight}

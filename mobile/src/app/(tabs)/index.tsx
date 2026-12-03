@@ -15,7 +15,7 @@ import { NextTripCard } from "@/components/TripCard";
 import { Badge, Between, Card, H2, Muted, Row, Screen, tap } from "@/components/ui";
 import { WorldMap } from "@/components/WorldMap";
 import { useApp, useVisaRow } from "@/lib/store";
-import { snapStreak } from "@/shared/badges";
+import { localDay, snapStreak } from "@/shared/badges";
 import { dueDate, dueLabel, prepSteps } from "@/shared/travel";
 import { useMoney } from "@/lib/useMoney";
 import { COUNTRIES } from "@/shared/countries";
@@ -50,7 +50,9 @@ function nudgeFor(trip: TripDoc | undefined, visa: VisaCode | undefined, places:
     if (soon && k === 3) return { emoji: "🛂", title: `${nameOf(trip.country)} needs a visa`, sub: "Apply at the embassy 2–3 months before you fly. See what to prepare.", go: `/country/${trip.country}` };
     if (soon && k === 2) return { emoji: "🛂", title: `Get your ${nameOf(trip.country)} eVisa`, sub: "Apply online before you fly. It's quick, but don't leave it late.", go: `/country/${trip.country}` };
     if (!trip.start) return { emoji: "📅", title: `Pick dates for ${trip.name}`, sub: "Dates unlock the countdown, the checklist and flight prices.", go: `/trip/${trip.id}` };
-    if (trip.members.length < 2) return { emoji: "👯🏾", title: "Invite your friends", sub: `Share the code ${trip.code} and they join in seconds.`, go: `/trip/${trip.id}` };
+    if (trip.members.length < 2) return trip.team
+      ? { emoji: "📋", title: "Add your attendees", sub: "Paste them from a spreadsheet in the Team tab.", go: `/trip/${trip.id}` }
+      : { emoji: "👯🏾", title: "Invite your friends", sub: `Share the code ${trip.code} and they join in seconds.`, go: `/trip/${trip.id}` };
     if (trip.pot.target > 0) {
       const paid = new Set(trip.pot.contributions.filter((c) => c.status === "confirmed").map((c) => c.memberId));
       const owe = trip.members.find((m) => !paid.has(m.id));
@@ -60,8 +62,8 @@ function nudgeFor(trip: TripDoc | undefined, visa: VisaCode | undefined, places:
     if (open) return { emoji: "🗳️", title: `Vote open: ${open.title}`, sub: "Cast your vote before it closes.", go: `/trip/${trip.id}` };
   }
   const streak = snapStreak(places);
-  const today = new Date().toISOString().slice(0, 10);
-  const snappedToday = places.some((p) => (p.snaps ?? []).some((s) => s.at.slice(0, 10) === today));
+  const today = localDay(new Date());
+  const snappedToday = places.some((p) => (p.snaps ?? []).some((s) => localDay(new Date(s.at)) === today));
   if (streak > 0 && !snappedToday) return { emoji: "🔥", title: `Keep your ${streak}-day streak`, sub: "Add a snap today so it doesn't reset.", go: "/map" };
   return null;
 }

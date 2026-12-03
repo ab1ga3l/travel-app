@@ -6,15 +6,18 @@
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "tokende",
-    "userInterfaceStyle": "automatic",
+    "userInterfaceStyle": "dark",
     "ios": {
-      "icon": "./assets/expo.icon",
       "bundleIdentifier": "app.tokende",
-      "supportsTablet": false
+      "supportsTablet": false,
+      "infoPlist": {
+        "NSPhotoLibraryUsageDescription": "Tokende uses your photos so you can add snaps to your map and trip pages, and set a profile picture.",
+        "ITSAppUsesNonExemptEncryption": false
+      }
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#0d0d0f",
+        "backgroundColor": "#7a1a38",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
         "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
@@ -31,9 +34,9 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#0d0d0f",
+          "backgroundColor": "#000000",
           "image": "./assets/images/splash-icon.png",
-          "imageWidth": 76
+          "imageWidth": 120
         }
       ],
       "expo-sqlite"
@@ -42,6 +45,7 @@
       "typedRoutes": false,
       "reactCompiler": true
     },
-    "description": "Africa-first travel: visas for your passport, group trips, a shared pot and your world map."
+    "description": "Plan trips and company retreats from Africa: visas for your passport, group plans, a shared pot, safety check-ins and your world map.",
+    "backgroundColor": "#000000"
   }
 }

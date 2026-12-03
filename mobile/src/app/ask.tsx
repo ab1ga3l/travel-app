@@ -1,4 +1,5 @@
 // Chat with Aviora (runs on the web app's /api/chat).
+import { useLocalSearchParams } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { Animated, FlatList, type FlatListInstance, KeyboardAvoidingView, Platform, Pressable, Text, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -37,7 +38,8 @@ export default function Ask() {
   const { profile } = useApp();
   const name = APP.assistant;
   const [msgs, setMsgs] = useState<Msg[]>([]);
-  const [text, setText] = useState("");
+  const { q } = useLocalSearchParams<{ q?: string }>();
+  const [text, setText] = useState(typeof q === "string" ? q.slice(0, 500) : "");
   const [busy, setBusy] = useState(false);
   const list = useRef<FlatListInstance>(null);
   const passport = profile ? nameOf(profile.passport) : "my";

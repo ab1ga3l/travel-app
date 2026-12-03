@@ -1,6 +1,6 @@
 // Black, burgundy and white. Burgundy is the brand (buttons, highlights, your own places).
 // Status colours follow traffic lights so they read instantly: green = go, amber = get ready, red = stop.
-import { Platform, useColorScheme } from "react-native";
+import { Platform } from "react-native";
 
 const dark = {
   bg: "#000000",
@@ -41,9 +41,10 @@ const light: typeof dark = {
 export type Palette = typeof dark;
 export const PALETTES = { dark, light };
 
+// The brand is black, burgundy and white, so the app always uses the dark palette,
+// whatever the phone's light/dark setting. The light palette is kept for a future option.
 export function useTheme(): Palette & { scheme: "dark" | "light" } {
-  const s = useColorScheme() === "light" ? "light" : "dark";
-  return { ...PALETTES[s], scheme: s };
+  return { ...PALETTES.dark, scheme: "dark" };
 }
 
 // The phone's own font, like Been, Limbo and most iOS apps: SF Pro on iPhone, Roboto on Android.

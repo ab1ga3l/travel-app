@@ -2,7 +2,7 @@
 import * as ImagePicker from "expo-image-picker";
 import { router } from "expo-router";
 import { type ReactNode, useState } from "react";
-import { Alert, Modal, Platform, Pressable, Switch, Text, TextInput, View } from "react-native";
+import { Alert, Linking, Modal, Platform, Pressable, Switch, Text, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ActionRow } from "@/components/ActionRow";
 import { AVATAR_EMOJI, Avatar } from "@/components/Avatar";
@@ -12,7 +12,7 @@ import { CountryPicker } from "@/components/CountryPicker";
 import { CurrencyPicker } from "@/components/CurrencyPicker";
 import { Button, Chip, Muted, Row, Screen, tap } from "@/components/ui";
 import { useApp } from "@/lib/store";
-import { cloudEnabled } from "@/lib/supabase";
+import { cloudEnabled, LIVE_SITE } from "@/lib/supabase";
 import { travelStreak } from "@/shared/badges";
 import { currencyOf } from "@/shared/geo";
 import { APP, ASSISTANT_STYLES, VIBE_PICKS, fromPicks, picksFrom } from "@/shared/site";
@@ -113,6 +113,10 @@ export default function Profile() {
         {!cloudEnabled ? <Muted>Accounts open soon. Until then, everything is saved on this phone.</Muted>
           : session ? <><Muted>Signed in as {session.user.phone ? `+${session.user.phone}` : session.user.email}</Muted><Button label="Sign out" kind="ghost" small onPress={signOut} /></>
           : <><Muted>You&apos;re using {APP.name} as a guest. Create a free account to sync trips and invite friends.</Muted><Button label="Create account or log in" small onPress={exitGuest} /></>}
+        <Row gap={16}>
+          <Pressable onPress={() => Linking.openURL(`${LIVE_SITE}/privacy`)}><Text style={{ ...FONT.bodySemi, fontSize: 14, color: t.brandText }}>Privacy policy</Text></Pressable>
+          <Pressable onPress={() => Linking.openURL(`${LIVE_SITE}/terms`)}><Text style={{ ...FONT.bodySemi, fontSize: 14, color: t.brandText }}>Terms of use</Text></Pressable>
+        </Row>
         <Button label="Clear this phone" kind="danger" small onPress={reset} />
       </Group>
 

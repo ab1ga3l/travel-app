@@ -175,6 +175,8 @@ textarea { min-height: 100px; resize: vertical; }
 .poster { position: relative; border-radius: var(--r); overflow: hidden; min-height: 190px; padding: 16px; display: flex; flex-direction: column; justify-content: space-between; color: #f4f1ea; isolation: isolate; background: #0f0f12; }
 .poster .p-name { font-family: var(--display); font-weight: 800; font-size: 1.55rem; line-height: 1; letter-spacing: -0.03em; }
 .poster .p-art { position: absolute; inset: 0; z-index: -1; }
+.poster .p-photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -1; }
+.poster .p-shade { position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, rgba(0,0,0,.35) 0%, rgba(0,0,0,.05) 35%, rgba(0,0,0,.45) 65%, rgba(0,0,0,.88) 100%); }
 .poster .p-top { display: flex; justify-content: space-between; align-items: start; gap: 8px; }
 .poster .p-flag { font-size: 1.6rem; filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.3)); }
 .glass-pill { background: rgba(244, 241, 234, 0.1); border: 1px solid rgba(244, 241, 234, 0.14); backdrop-filter: blur(8px); color: #f4f1ea; border-radius: 999px; padding: 4px 10px; font-size: 0.72rem; font-weight: 700; }
@@ -304,4 +306,15 @@ textarea { min-height: 100px; resize: vertical; }
 @media (max-width: 900px) {
   .ava-fab { bottom: calc(var(--nav-h) + 14px + env(safe-area-inset-bottom)); padding: 12px; }
   .ava-fab-label { display: none; }
+}
+
+/* Landing page */
+.landing-hero, .landing-feature { display: grid; grid-template-columns: 1.2fr 1fr; gap: 32px; align-items: center; }
+.landing-feature.flip { grid-template-columns: 1fr 1.2fr; }
+.landing-feature.flip .phone-shot { order: 2; }
+.phone-shot { width: 100%; max-width: 300px; height: auto; aspect-ratio: 600 / 1022; object-fit: cover; object-position: top; border-radius: 34px; border: 6px solid #1b1b1f; box-shadow: 0 30px 80px -30px var(--glow); justify-self: center; }
+@media (max-width: 760px) {
+  .landing-hero, .landing-feature, .landing-feature.flip { grid-template-columns: 1fr; }
+  .landing-feature.flip .phone-shot { order: 0; }
+  .phone-shot { max-width: 260px; }
 }

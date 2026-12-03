@@ -49,7 +49,7 @@ function Events() {
               <p style={{ fontSize: "0.9rem" }}>{e.blurb}</p>
               <div className="chips">{e.tags.map((t) => <span key={t} className="badge tone-lilac">{t}</span>)}</div>
               <div className="row">
-                <Link href={`/trips/new?country=${e.country}&month=${e.months[0]}&occasion=festival&name=${encodeURIComponent(e.name)}`} className="btn btn-sun btn-sm">Plan a trip around this</Link>
+                <a href={`/app/trip/new?country=${e.country}&month=${e.months[0]}&occasion=festival&name=${encodeURIComponent(e.name)}`} className="btn btn-sun btn-sm">Plan a trip around this</a>
                 <a href={eventSearchUrl(e)} target="_blank" rel="noopener noreferrer" className="btn btn-ghost btn-sm">Check dates ↗</a>
               </div>
             </article>

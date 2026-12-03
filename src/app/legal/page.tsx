@@ -16,7 +16,7 @@ export default function Legal() {
   return (
     <div className="stack-lg fade-in" style={{ maxWidth: 800 }}>
       <h1 style={{ fontSize: "clamp(1.6rem,4vw,2.4rem)" }}>Terms, privacy & disclosures</h1>
-      <p className="note">Starting template. Have it reviewed by a lawyer in the country where you register the business.</p>
+      <p className="note">Full documents: <a href="/privacy">Privacy policy</a> · <a href="/terms">Terms of use</a>. Drafts for legal review.</p>
       {SECTIONS.map(([t, d]) => (
         <section key={t} className="card"><h3>{t}</h3><p className="muted">{d}</p></section>
       ))}
