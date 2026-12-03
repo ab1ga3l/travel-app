@@ -1,6 +1,8 @@
 // Edit a trip's details yourself: name, country, towns, dates, length, who's coming and budget.
 // Your plan stays as it is; if you add days, they appear in the Plan tab ready to fill.
+import { router } from "expo-router";
 import { useState } from "react";
+import { useApp } from "@/lib/store";
 import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { CountryPicker } from "@/components/CountryPicker";
@@ -23,6 +25,8 @@ export function EditTripSheet({ trip, open, onClose, update }: { trip: TripDoc; 
   const [days, setDays] = useState(String(tripDays(trip)));
   const [who, setWho] = useState(trip.company);
   const [budget, setBudget] = useState(trip.budgetPerPerson ? String(trip.budgetPerPerson) : "");
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const { deleteTrip } = useApp();
 
   const save = async () => {
     tap();
@@ -58,6 +62,13 @@ export function EditTripSheet({ trip, open, onClose, update }: { trip: TripDoc; 
             <Row gap={8} wrap>{WHO.map(([k, l]) => <Chip key={k} label={l} on={who === k} onPress={() => setWho(k)} />)}</Row>
           </View>
           <Field label={`Budget each (${trip.currency})`} value={budget} onChangeText={(v) => setBudget(v.replace(/\D/g, ""))} placeholder="Optional" keyboardType="number-pad" />
+          <Pressable onPress={async () => {
+            tap();
+            if (!confirmDelete) { setConfirmDelete(true); setTimeout(() => setConfirmDelete(false), 4000); return; }
+            await deleteTrip(trip.id); onClose(); if (router.canGoBack()) router.back(); else router.replace("/trips");
+          }} style={{ borderRadius: 14, borderWidth: 1, borderColor: t.stop, paddingVertical: 12, alignItems: "center" }}>
+            <Text style={{ ...FONT.bodySemi, fontSize: 15, color: t.stop }}>{confirmDelete ? "Tap again to delete this trip" : "Delete trip"}</Text>
+          </Pressable>
           <Muted style={{ fontSize: 13 }}>Your plan stays as it is. New days show up in the Plan tab, ready to fill. Flights and places to stay are in the Travel tab.</Muted>
         </ScrollView>
       </KeyboardAvoidingView>

@@ -5,6 +5,8 @@ import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { ActionRow } from "@/components/ActionRow";
+import { SharedTripBody } from "@/components/SharedTripBody";
+import { packTrip } from "@/lib/shareTrip";
 import { CountryPicker } from "@/components/CountryPicker";
 import { DateField } from "@/components/DateField";
 import { Icon } from "@/components/Icon";
@@ -50,6 +52,7 @@ export default function NewTrip() {
   const [text, setText] = useState(q.name ? `A trip for ${q.name}${q.country ? ` to ${nameOf(q.country)}` : ""}${q.month ? ` in ${MONTHS[Number(q.month) - 1]}` : ""}. ` : "");
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
+  const [draft, setDraft] = useState<TripDoc | null>(null);
   if (!profile) return null;
   const currency = currencyFor(profile);
   const n = otherDays ? Math.max(1, Math.min(30, Number(otherDays) || 1)) : days;
@@ -92,9 +95,9 @@ export default function NewTrip() {
     } else {
       trip = { ...buildTrip(answers, profile, session?.user.id), items: [] };
     }
-    await saveTrip(trip);
     setBusy(false);
-    router.replace(`/trip/${trip.id}`);
+    if (how === "myself") { await saveTrip(trip); router.replace(`/trip/${trip.id}`); return; } // they chose to create it
+    setDraft(trip); // Aviora's plan is shown as a preview and saved only when they tap Save
   };
 
   const buildFromText = async () => {
@@ -107,9 +110,40 @@ export default function NewTrip() {
       setMsg("We couldn't tell which country that's in. Choose the country under \"Where to?\", type the town in \"Towns or areas\", then tap Plan.");
       return;
     }
-    await saveTrip(trip);
-    router.replace(`/trip/${trip.id}`);
+    setDraft(trip);
   };
+
+  if (draft) {
+    const save = async () => { tap(); await saveTrip(draft); router.replace(`/trip/${draft.id}`); };
+    const discard = () => { tap(); setDraft(null); if (router.canGoBack()) router.back(); else router.replace("/"); };
+    return (
+      <Screen header padBottom={60}>
+        <View style={{ gap: 4 }}>
+          <Text style={{ ...FONT.displayBold, fontSize: 28, color: t.ink }}>Here&apos;s your plan</Text>
+          <Muted>Nothing is saved yet. Save it to your trips, change the details, or let {APP.assistant} try again.</Muted>
+        </View>
+        <SharedTripBody s={packTrip(draft)} />
+        <View style={{ gap: 10 }}>
+          <Pressable accessibilityRole="button" onPress={save} style={({ pressed }) => ({ height: 56, borderRadius: 18, backgroundColor: t.brand, alignItems: "center", justifyContent: "center", opacity: pressed ? 0.88 : 1 })}>
+            <Text style={{ ...FONT.bodySemi, fontSize: 17, color: "#fff" }}>Save to my trips</Text>
+          </Pressable>
+          <Row gap={10}>
+            <Pressable onPress={() => { tap(); setDraft(null); }} style={{ flex: 1, height: 50, borderRadius: 16, borderWidth: 1, borderColor: t.line, backgroundColor: t.surface, alignItems: "center", justifyContent: "center" }}>
+              <Text style={{ ...FONT.bodySemi, fontSize: 15, color: t.ink }}>Change details</Text>
+            </Pressable>
+            {how === "aviora" && !describe && (
+              <Pressable disabled={busy} onPress={() => { setDraft(null); create(); }} style={{ flex: 1, height: 50, borderRadius: 16, borderWidth: 1, borderColor: t.line, backgroundColor: t.surface, alignItems: "center", justifyContent: "center" }}>
+                <Text style={{ ...FONT.bodySemi, fontSize: 15, color: t.ink }}>Plan again</Text>
+              </Pressable>
+            )}
+          </Row>
+          <Pressable onPress={discard} style={{ alignSelf: "center", paddingVertical: 8 }}>
+            <Text style={{ ...FONT.body, fontSize: 15, color: t.muted }}>Discard</Text>
+          </Pressable>
+        </View>
+      </Screen>
+    );
+  }
 
   const section = (title: string, children: React.ReactNode, hint?: string) => (
     <View style={{ gap: 10 }}>
