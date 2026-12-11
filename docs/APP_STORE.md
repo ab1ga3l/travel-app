@@ -28,7 +28,7 @@ BEFORE YOU FLY
 Everyone gets a dated plan for their own passport: visa appointments, eVisas, insurance, yellow fever, check-in and more, with countdown reminders before you go.
 
 A LITTLE NUDGE
-Bored on a Wednesday? Turn on travel nudges and Aviora sends a playful trip idea about once a week, a new-month and payday idea every month, holiday ideas through the year (a Valentine's baecation, a girls' trip, Easter, Christmas, New Year's Eve), and countdowns before your trips. They come in your language: Swahili, French, Portuguese or English. They're made on your phone, so nothing about you is sent anywhere.
+Bored on a Wednesday? Turn on travel nudges and Aviora sends a playful trip idea about once a week, a new-month and payday idea every month, holiday ideas through the year (a Valentine's baecation, a girls' trip, Easter, Christmas, New Year's Eve), and countdowns before your trips. They come in your language: English, French, Spanish, Portuguese, Hindi, or Swahili in Tanzania. They're made on your phone, so nothing about you is sent anywhere.
 
 TRAVEL SAFE
 One-tap police and ambulance numbers, check-ins with someone back home, and tips from women who travel solo.

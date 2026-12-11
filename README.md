@@ -68,6 +68,6 @@ Import the repo on [vercel.com/new](https://vercel.com/new), add the same enviro
 - Aviora limits: free uses per day are set by `AGENT_DAILY_LIMIT`, `PLAN_DAILY_LIMIT`, `TRIP_CHAT_DAILY_LIMIT` and an overall `AI_DAILY_CAP`; see `src/lib/aiLimit.ts`.
 - Aviora pass: add `PAYSTACK_SECRET_KEY` (and optionally `AVIORA_PASS_PRICE`, `AVIORA_PASS_CURRENCY`, `AVIORA_PASS_DAYS`; the default is USD 3 for 7 days), and set the Paystack webhook to `/api/pass/webhook`.
 - Delete account needs `SUPABASE_SERVICE_ROLE_KEY` on the website, because the phone app asks the website to do it.
-- Phone app: run `npm install` in `mobile/` to add `expo-notifications` (travel nudges) before the next build. Nudge wording is in `mobile/src/lib/nudgeCopy.ts`; have a native speaker read the Swahili, French and Portuguese before launch.
+- Phone app: run `npm install` in `mobile/` to add `expo-notifications` (travel nudges) before the next build. Nudge wording is in `mobile/src/lib/nudgeCopy.ts`; have a native speaker read the Swahili, French, Spanish, Portuguese and Hindi before launch.
 - Re-check fees and rules in `src/lib/visa.ts` against the official links.
 - Agree the final name and update `APP.name`.

@@ -1,13 +1,17 @@
 // The words for travel nudges, in the traveller's own language. The language comes from the country
 // they live in (or their passport), and they can switch to English in Profile → Travel nudges.
-// English, Swahili, French and Portuguese have full sets. In other countries the English set opens
+// English, Swahili (Tanzania only), French, Spanish, Portuguese and Hindi (in Hinglish, the way
+// Indian apps write notifications) have full sets. In other countries the English set opens
 // with a local hello. Have a native speaker read a set before adding a new language.
 
-export type NudgeLang = "en" | "sw" | "fr" | "pt";
+export type NudgeLang = "en" | "sw" | "fr" | "es" | "pt" | "hi";
 
 /** Which language a country's nudges use. Countries not listed get English. */
 const LANG_BY_COUNTRY: Record<string, NudgeLang> = {
-  KE: "sw", TZ: "sw",
+  TZ: "sw",
+  ES: "es", MX: "es", GQ: "es", AR: "es", CO: "es", PE: "es", CL: "es", VE: "es", EC: "es", GT: "es", CU: "es",
+  BO: "es", DO: "es", HN: "es", PY: "es", SV: "es", NI: "es", CR: "es", PA: "es", UY: "es",
+  IN: "hi",
   SN: "fr", CI: "fr", CM: "fr", CD: "fr", CG: "fr", GA: "fr", BF: "fr", ML: "fr", NE: "fr", TG: "fr", BJ: "fr",
   GN: "fr", MG: "fr", TD: "fr", CF: "fr", DJ: "fr", KM: "fr", BI: "fr", MA: "fr", TN: "fr", DZ: "fr", FR: "fr", BE: "fr",
   AO: "pt", MZ: "pt", CV: "pt", GW: "pt", ST: "pt", PT: "pt", BR: "pt",
@@ -16,7 +20,7 @@ const LANG_BY_COUNTRY: Record<string, NudgeLang> = {
 const HELLO: Record<string, string> = {
   NG: "How far", GH: "Chale", ZA: "Howzit", ET: "Selam", RW: "Muraho", UG: "Oli otya", ZW: "Mhoro", ZM: "Muli shani", EG: "Ahlan",
 };
-export const LANG_NAME: Record<NudgeLang, string> = { en: "English", sw: "Swahili", fr: "French", pt: "Portuguese" };
+export const LANG_NAME: Record<NudgeLang, string> = { en: "English", sw: "Swahili", fr: "French", es: "Spanish", pt: "Portuguese", hi: "Hindi" };
 
 export function nudgeLang(country: string | undefined, choice?: "local" | "en"): NudgeLang {
   if (choice === "en") return "en";
@@ -78,10 +82,10 @@ const en: Copy = {
 
 const sw: Copy = {
   weekly: [
-    { key: "bored", url: "/trip/new", make: (c) => [`Huna la kufanya, ${c.first}? 🥱`, `Tulitatue hilo. Mwambie ${c.ai} sentensi moja upate mpango wa wikendi nzima.`] },
+    { key: "bored", url: "/trip/new", make: (c) => [`Mambo ${c.first}! Huna la kufanya? 🥱`, `Tulitatue hilo. Mwambie ${c.ai} sentensi moja upate mpango kamili wa mwisho wa wiki.`] },
     { key: "passport", url: "/visa", make: () => ["Pasipoti yako inakukumbuka 🛂", "Ungependa kuona nchi zote unazoweza kwenda bila viza?"] },
     { key: "gem", url: "gem", make: (c) => [`Hazina iliyofichika: ${c.gem.name} 💎`, `${c.gem.area}, ${c.gem.country}. Gusa uone kwa nini inafaa safari.`] },
-    { key: "weekend", url: "/trip/new", make: (c) => ["Mipango ya wikendi? 🌴", `Mahali karibu na ${c.home}, usiku mbili, bila wasiwasi. ${c.ai} atakupangia kwa dakika moja.`] },
+    { key: "weekend", url: "/trip/new", make: (c) => ["Mipango ya mwisho wa wiki? 🌴", `Mahali karibu na ${c.home}, usiku mbili, bila wasiwasi. ${c.ai} atakupangia kwa dakika moja.`] },
     { key: "crew", url: "/trip/new", make: () => ["Marafiki wako wanangoja 👯", "Anzisha safari ya kikundi, tuma msimbo, na mpige kura mahali pa kwenda pamoja."] },
     { key: "letsgo", url: "/trip/new", make: (c) => [`${c.app}! Twende! ✈️`, "Wakati bora wa kupanga safari ni kabla hujaihitaji. Safari yako ijayo ni wapi?"] },
     { key: "shine", url: "/trip/new", make: (c) => ["Ni wakati wako wa kung'aa ✨", `Weka ile safari unayoizungumzia kila mara. ${c.ai} atashughulikia mambo magumu.`] },
@@ -93,8 +97,8 @@ const sw: Copy = {
   yearly: {
     newYear: (c) => ["Mwaka mpya, mihuri mipya 🛂", `Utaenda wapi mwaka ${c.year}? Anza orodha yako ya safari sasa.`],
     baecation: () => ["Msimu wa baecation 💕", "Siku ya Wapendanao inakaribia. Panga safari ya wawili kabla sehemu nzuri hazijajaa."],
-    girlsTrip: () => ["Safari ya wasichana? 👯‍♀️", "Siku ya Wanawake ni tarehe 8 Machi. Kusanya kikundi, mpange kitu cha kukumbukwa."],
-    easter: () => ["Wikendi ndefu ya Pasaka 🐣", "Siku nne za mapumziko ni likizo ndogo. Unaenda wapi?"],
+    girlsTrip: () => ["Safari ya wasichana? 👯‍♀️", "Siku ya Wanawake Duniani ni tarehe 8 Machi. Kusanya kikundi, mpange kitu cha kukumbukwa."],
+    easter: () => ["Sikukuu ya Pasaka inakaribia 🐣", "Siku nne za mapumziko ni likizo ndogo. Unaenda wapi?"],
     midYear: () => ["Nusu ya mwaka imefika ☀️", "Unastahili mapumziko. Panga safari ya nusu ya pili ya mwaka."],
     holidays: (c) => ["Msimu wa likizo umefika 🌍", `Safari ya familia, ya barabarani au ya peke yako? ${c.ai} atakupangia.`],
     december: () => ["Desemba inakaribia kuliko unavyofikiri 🎄", "Weka nafasi sasa, kabla bei hazijapanda. Utakuwa wapi wakati wa sikukuu?"],
@@ -175,4 +179,71 @@ const pt: Copy = {
   },
 };
 
-export const COPY: Record<NudgeLang, Copy> = { en, sw, fr, pt };
+const es: Copy = {
+  weekly: [
+    { key: "bored", url: "/trip/new", make: (c) => [`¿Sin planes, ${c.first}? 🥱`, `Lo arreglamos. Dile una frase a ${c.ai} y recibe un plan para todo el fin de semana.`] },
+    { key: "passport", url: "/visa", make: () => ["Tu pasaporte te extraña 🛂", "¿Quieres ver todos los lugares a los que te lleva sin visa?"] },
+    { key: "gem", url: "gem", make: (c) => [`Joya escondida: ${c.gem.name} 💎`, `${c.gem.area}, ${c.gem.country}. Toca para ver por qué vale el viaje.`] },
+    { key: "weekend", url: "/trip/new", make: (c) => ["¿Planes para el fin de semana? 🌴", `Cerca de ${c.home}, dos noches, cero estrés. ${c.ai} lo organiza en un minuto.`] },
+    { key: "crew", url: "/trip/new", make: () => ["Tu grupo te está esperando 👯", "Crea un viaje en grupo, comparte el código y voten juntos a dónde ir."] },
+    { key: "letsgo", url: "/trip/new", make: (c) => [`¡${c.app}! ¡Vámonos! ✈️`, "El mejor momento para planear un viaje es antes de necesitarlo. ¿Cuál es el próximo?"] },
+    { key: "shine", url: "/trip/new", make: (c) => ["Energía de protagonista ✨", `Reserva por fin ese viaje del que siempre hablas. ${c.ai} se encarga de lo aburrido.`] },
+  ],
+  monthly: {
+    newMonth: (c) => ["¿Mes nuevo, lugar nuevo? 🗺️", `Elige un lugar cerca de ${c.home} donde nunca hayas estado. ${c.ai} lo planea.`],
+    payday: () => ["¿Día de pago? 💸", "Conviértelo en un viaje, no solo en comida a domicilio. Elige un estilo y un presupuesto, y vámonos."],
+  },
+  yearly: {
+    newYear: (c) => ["Año nuevo, sellos nuevos 🛂", `¿A dónde vas en ${c.year}? Empieza tu lista de viajes ahora.`],
+    baecation: () => ["Temporada de escapadas en pareja 💕", "San Valentín está cerca. Planea una escapada para dos antes de que se llenen los mejores lugares."],
+    girlsTrip: () => ["¿Viaje de chicas? 👯‍♀️", "El Día de la Mujer es el 8 de marzo. Junta al grupo y planeen algo inolvidable."],
+    easter: () => ["Se viene Semana Santa 🐣", "Unos días libres ya son unas mini vacaciones. ¿A dónde vas?"],
+    midYear: () => ["Ya va la mitad del año ☀️", "Te mereces un descanso. Planea un viaje para la segunda mitad."],
+    holidays: (c) => ["Llegó la temporada de vacaciones 🌍", `¿Viaje en familia, road trip o una pausa en solitario? ${c.ai} lo planea.`],
+    december: () => ["Diciembre está más cerca de lo que crees 🎄", "Reserva ya, antes de que suban los precios. ¿Dónde vas a pasar las fiestas?"],
+    christmas: () => ["¿Planes para Navidad? 🎄", "¿En casa para las fiestas o en un lugar nuevo? Planeémoslo juntos."],
+    newYearsEve: (c) => ["¿Escapada de Año Nuevo? 🎆", `Recibe el ${c.next} en un lugar especial. Todavía hay tiempo.`],
+  },
+  trip: {
+    twoWeeks: (trip, where) => [`Faltan 2 semanas para ${trip} ⏳`, `Visas, seguro y dinero para ${where}: revisa tu lista mientras hay tiempo.`],
+    threeDays: (_, where) => [`¡Faltan 3 días para ${where}! 🎒`, "Hora de hacer la maleta. Tu lista está en el viaje."],
+    today: (_, where) => ["¡Hoy es el día! ✈️", `Disfruta al máximo ${where}. Avísale a alguien cuando llegues.`],
+    back: (_, where) => ["¡Qué bueno tenerte de vuelta! 🏡", `¿Qué tal ${where}? Agrégalo a tu mapa y cuéntale a la comunidad tu lugar favorito.`],
+  },
+};
+
+// Hindi in Hinglish (Hindi in Latin letters, mixed with English), as most Indian apps write their notifications.
+const hi: Copy = {
+  weekly: [
+    { key: "bored", url: "/trip/new", make: (c) => [`Bore ho rahe ho, ${c.first}? 🥱`, `Chalo fix karte hain. ${c.ai} ko ek line bolo aur poore weekend ka plan pao.`] },
+    { key: "passport", url: "/visa", make: () => ["Tumhara passport bore ho raha hai 🛂", "Dekhna hai woh tumhe bina visa kahan kahan le ja sakta hai?"] },
+    { key: "gem", url: "gem", make: (c) => [`Hidden gem: ${c.gem.name} 💎`, `${c.gem.area}, ${c.gem.country}. Tap karo aur dekho kyun yeh trip worth it hai.`] },
+    { key: "weekend", url: "/trip/new", make: (c) => ["Weekend ka plan bana? 🌴", `${c.home} ke paas kahin, do raatein, zero tension. ${c.ai} se ek minute mein plan ready.`] },
+    { key: "crew", url: "/trip/new", make: () => ["Tumhari gang wait kar rahi hai 👯", "Group trip shuru karo, code share karo aur saath milke decide karo kahan jaana hai."] },
+    { key: "letsgo", url: "/trip/new", make: (c) => [`${c.app}! Chalo chalein! ✈️`, "Trip plan karne ka best time hai zaroorat se pehle. Agla trip kahan?"] },
+    { key: "shine", url: "/trip/new", make: (c) => ["Main character energy ✨", `Woh trip book kar hi lo jiski baat tum hamesha karte ho. Boring kaam ${c.ai} pe chhodo.`] },
+  ],
+  monthly: {
+    newMonth: (c) => ["Naya mahina, nayi jagah? 🗺️", `${c.home} ke paas ek aisi jagah chuno jahan kabhi nahi gaye. Plan ${c.ai} pe chhodo.`],
+    payday: () => ["Salary aa gayi? 💸", "Isse trip banao, sirf food delivery nahi. Vibe aur budget chuno, aur chalo!"],
+  },
+  yearly: {
+    newYear: (c) => ["Naya saal, naye stamps 🛂", `${c.year} mein kahan ja rahe ho? Apni travel list abhi shuru karo.`],
+    baecation: () => ["Baecation season 💕", "Valentine's aa raha hai. Achhi jagahein full hone se pehle do logon ka getaway plan karo."],
+    girlsTrip: () => ["Girls' trip? 👯‍♀️", "8 March ko Women's Day hai. Group ko ikattha karo aur kuch yaadgaar plan karo."],
+    easter: () => ["Long weekend aa raha hai 🐣", "Kuch din ki chhutti matlab mini vacation. Kahan ja rahe ho?"],
+    midYear: () => ["Aadha saal nikal gaya ☀️", "Break toh banta hai. Baaki saal ke liye ek trip plan karo."],
+    holidays: (c) => ["Holiday season aa gaya 🌍", `Family trip, road trip ya solo reset? Plan ${c.ai} pe chhodo.`],
+    december: () => ["December jaldi aa raha hai 🎄", "Abhi book karo, prices badhne se pehle. Holidays kahan bitaoge?"],
+    christmas: () => ["Christmas ka plan? 🎄", "Ghar pe ya kahin naya? Chalo saath milke plan karte hain."],
+    newYearsEve: (c) => ["New Year's Eve getaway? 🎆", `${c.next} ka welcome kisi special jagah pe karo. Abhi bhi time hai.`],
+  },
+  trip: {
+    twoWeeks: (trip, where) => [`${trip} mein bas 2 hafte ⏳`, `${where} ke liye visa, insurance aur paise: time rehte apni list check kar lo.`],
+    threeDays: (_, where) => [`${where} mein bas 3 din! 🎒`, "Packing ka time. Tumhari list trip mein hai."],
+    today: (_, where) => ["Aaj ka din aa gaya! ✈️", `${where} mein full enjoy karo. Pahunch kar kisi ko bata dena.`],
+    back: (_, where) => ["Welcome back! 🏡", `${where} kaisa laga? Apne map mein add karo aur community ko apni favourite jagah batao.`],
+  },
+};
+
+export const COPY: Record<NudgeLang, Copy> = { en, sw, fr, es, pt, hi };
