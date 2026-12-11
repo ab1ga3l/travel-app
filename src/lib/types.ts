@@ -22,6 +22,8 @@ export interface Profile {
   publicMap?: boolean;
   /** Phone app: playful trip ideas and trip countdowns as notifications. */
   nudges?: boolean;
+  /** Nudges in the language of where they live ("local", the default) or in English. */
+  nudgeLang?: "local" | "en";
   avatar?: string; // photo picked on the phone (local file or data URL)
   avatarEmoji?: string; // animated emoji avatar, used when there is no photo
   /** How they use the app: their own trips, or company retreats. Switchable any time. */

@@ -14,6 +14,7 @@ import { Button, Chip, Muted, Row, Screen, tap } from "@/components/ui";
 import { useApp } from "@/lib/store";
 import { API_URL, apiReady, authHeaders, cloudEnabled, LIVE_SITE, sb } from "@/lib/supabase";
 import { allowNudges, clearNudges, nudgesSupported } from "@/lib/nudges";
+import { LANG_NAME, localLang } from "@/lib/nudgeCopy";
 import { travelStreak } from "@/shared/badges";
 import { currencyOf } from "@/shared/geo";
 import { APP, ASSISTANT_STYLES, VIBE_PICKS, fromPicks, picksFrom } from "@/shared/site";
@@ -142,10 +143,16 @@ export default function Profile() {
           <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
             <View style={{ flex: 1, gap: 2 }}>
               <Text style={{ ...FONT.bodySemi, fontSize: 16, color: t.ink }}>Travel nudges</Text>
-              <Muted style={{ fontSize: 13 }}>A playful trip idea about once a week, and countdowns before your trips. They&apos;re made on your phone, so nothing about you is sent anywhere.</Muted>
+              <Muted style={{ fontSize: 13 }}>A playful trip idea about once a week, monthly and holiday ideas like a baecation or a girls&apos; trip, and countdowns before your trips. They&apos;re made on your phone, so nothing about you is sent anywhere.</Muted>
             </View>
             <Switch value={!!profile.nudges} onValueChange={setNudges} trackColor={{ true: t.brand, false: t.line }} thumbColor="#fff" />
           </View>
+          {profile.nudges && localLang(profile.home ?? profile.passport) !== "en" ? (
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
+              <Text style={{ flex: 1, ...FONT.body, fontSize: 15, color: t.ink }}>In {LANG_NAME[localLang(profile.home ?? profile.passport)]}</Text>
+              <Switch value={profile.nudgeLang !== "en"} onValueChange={(on) => saveProfile({ ...profile, nudgeLang: on ? "local" : "en" })} trackColor={{ true: t.brand, false: t.line }} thumbColor="#fff" />
+            </View>
+          ) : null}
           {nudgeMsg ? <Muted style={{ fontSize: 13, color: t.stop }}>{nudgeMsg}</Muted> : null}
         </Group>
       )}

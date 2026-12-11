@@ -32,7 +32,7 @@ function Root() {
     }
   }, [loaded]);
   // Travel nudges: keep the scheduled ones in step with the profile and trips, and open the right screen on tap.
-  const nudgeKey = profile?.nudges ? `${profile.name}|${profile.budget}|${tripDocs.map((d) => `${d.id}:${d.start}:${d.end}`).join(",")}` : "";
+  const nudgeKey = profile?.nudges ? `${profile.name}|${profile.budget}|${profile.home ?? profile.passport}|${profile.nudgeLang ?? ""}|${profile.assistantNickname ?? ""}|${tripDocs.map((d) => `${d.id}:${d.start}:${d.end}`).join(",")}` : "";
   useEffect(() => {
     if (!nudgeKey || !profile) return;
     scheduleNudges(profile, tripDocs).catch(() => {});
