@@ -24,8 +24,10 @@ export const API_URL = (process.env.EXPO_PUBLIC_API_URL || (Platform.OS === "web
 /** Whether Aviora can be reached: a configured server, or the website when the app runs as its /app preview. */
 export const apiReady = Boolean(API_URL) || Platform.OS === "web";
 
-/** Signs a request to the website's API as the signed-in traveller, and says it comes from the phone app. */
+/** Signs a request to the website's API as the signed-in traveller. On a phone it also says it comes from
+ * the store app, so the server never mentions the paid pass there (store rules). The browser version at
+ * /app is the website, so it may offer the pass. */
 export async function authHeaders(): Promise<Record<string, string>> {
   const token = (await sb()?.auth.getSession())?.data.session?.access_token;
-  return { "x-tokende-client": "app", ...(token ? { Authorization: `Bearer ${token}` } : {}) };
+  return { ...(Platform.OS !== "web" ? { "x-tokende-client": "app" } : {}), ...(token ? { Authorization: `Bearer ${token}` } : {}) };
 }

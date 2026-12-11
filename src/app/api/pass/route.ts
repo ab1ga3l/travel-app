@@ -16,7 +16,10 @@ export async function POST(req: Request) {
   const user = await userFrom(req);
   if (!user) return NextResponse.json({ error: "Sign in first, so the pass is saved to your account." }, { status: 401 });
   const site = (process.env.NEXT_PUBLIC_SITE_URL || new URL(req.url).origin).replace(/\/$/, "");
-  const url = await startCheckout(user, `${site}/ask`);
+  // Come back to the chat the traveller paid from. Only these two pages, so the address can't be misused.
+  const body = await req.json().catch(() => ({}));
+  const back = body?.back === "/ask" ? "/ask" : "/app/ask";
+  const url = await startCheckout(user, `${site}${back}`);
   if (!url) return NextResponse.json({ error: "Couldn't open the payment page. Please try again." }, { status: 502 });
   return NextResponse.json({ url });
 }

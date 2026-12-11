@@ -1,11 +1,11 @@
 // Chat with Aviora (runs on the web app's /api/chat).
-import { useLocalSearchParams } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { Animated, FlatList, type FlatListInstance, KeyboardAvoidingView, Platform, Pressable, Text, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AvioraMark } from "@/components/AvioraMark";
 import { Icon } from "@/components/Icon";
-import { Muted, tap } from "@/components/ui";
+import { Button, Muted, tap } from "@/components/ui";
 import { useApp } from "@/lib/store";
 import { API_URL, authHeaders } from "@/lib/supabase";
 import { APP } from "@/shared/site";
@@ -13,6 +13,10 @@ import { nameOf } from "@/shared/world";
 import { FONT, useTheme } from "@/theme";
 
 type Msg = { role: "user" | "assistant"; content: string };
+type Pass = { price: number; currency: string; days: number; onSale: boolean; until: string | null };
+const dayAndTime = (iso: string) => new Date(iso).toLocaleString(undefined, { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
+// The pass is sold only in the browser version (the website). The store apps never show it.
+const sellsPass = Platform.OS === "web";
 
 /** Three dots that pulse while Aviora writes. */
 function Typing() {
@@ -35,10 +39,14 @@ function Typing() {
 export default function Ask() {
   const t = useTheme();
   const insets = useSafeAreaInsets();
-  const { profile } = useApp();
+  const { profile, session } = useApp();
   const name = APP.assistant;
   const [msgs, setMsgs] = useState<Msg[]>([]);
-  const { q } = useLocalSearchParams<{ q?: string }>();
+  const { q, reference } = useLocalSearchParams<{ q?: string; reference?: string }>();
+  const [limited, setLimited] = useState(false);
+  const [pass, setPass] = useState<Pass | null>(null);
+  const [passMsg, setPassMsg] = useState("");
+  const [buying, setBuying] = useState(false);
   const [text, setText] = useState(typeof q === "string" ? q.slice(0, 500) : "");
   const [busy, setBusy] = useState(false);
   const list = useRef<FlatListInstance>(null);
@@ -50,6 +58,33 @@ export default function Ask() {
     ["💸", "Cheap weekend away", "Where's a cheap, easy weekend trip from where I live?"],
   ];
 
+  // Browser only: load the pass price, and confirm a payment when Paystack sends the traveller back.
+  useEffect(() => {
+    if (!sellsPass) return;
+    (async () => {
+      const headers = await authHeaders();
+      if (typeof reference === "string" && reference && headers.Authorization) {
+        const r = await fetch(`${API_URL}/api/pass/confirm`, { method: "POST", headers: { "Content-Type": "application/json", ...headers }, body: JSON.stringify({ reference }) });
+        const j = await r.json().catch(() => ({}));
+        setPassMsg(r.ok ? `Thank you! Your ${name} pass is on until ${dayAndTime(j.until)}.` : j.error ?? "We couldn't confirm the payment yet.");
+        if (r.ok) setLimited(false);
+      }
+      const r = await fetch(`${API_URL}/api/pass`, { headers });
+      if (r.ok) setPass(await r.json());
+    })().catch(() => {});
+  }, [reference, session, name]);
+
+  const buyPass = async () => {
+    setBuying(true); setPassMsg("");
+    try {
+      const r = await fetch(`${API_URL}/api/pass`, { method: "POST", headers: { "Content-Type": "application/json", ...(await authHeaders()) }, body: JSON.stringify({ back: "/app/ask" }) });
+      const j = await r.json().catch(() => ({}));
+      if (r.ok && j.url) { window.location.href = j.url; return; }
+      setPassMsg(j.error ?? "Couldn't open the payment page. Please try again.");
+    } catch { setPassMsg("Couldn't open the payment page. Please try again."); }
+    setBuying(false);
+  };
+
   const send = async (q: string) => {
     if (!q.trim() || busy) return;
     tap();
@@ -59,6 +94,7 @@ export default function Ask() {
     try {
       const r = await fetch(`${API_URL}/api/chat`, { method: "POST", headers: { "Content-Type": "application/json", ...(await authHeaders()) }, body: JSON.stringify({ messages: next, profile: profile ? { name: profile.name, passport: profile.passport, home: profile.home, vibes: profile.vibes, interests: profile.interests, budget: profile.budget, company: profile.company, pace: profile.pace, assistantStyle: profile.assistantStyle } : undefined }) });
       const j = await r.json().catch(() => ({}));
+      if (r.status === 429 && j.limit === "daily") setLimited(true);
       setMsgs([...next, { role: "assistant", content: r.ok && j.reply ? j.reply : j.error ?? `${name} is getting ready and will be able to answer very soon.` }]);
     } catch { setMsgs([...next, { role: "assistant", content: "I couldn't connect. Check your internet and try again." }]); }
     finally { setBusy(false); setTimeout(() => list.current?.scrollToEnd({ animated: true }), 100); }
@@ -99,6 +135,20 @@ export default function Ask() {
           </View>
         )}
         ListFooterComponent={busy ? <View style={{ marginLeft: 36 }}><Typing /></View> : undefined} />
+
+      {sellsPass && (passMsg || pass?.until || (limited && pass?.onSale)) ? (
+        <View style={{ marginHorizontal: 12, marginBottom: 8, padding: 14, gap: 8, backgroundColor: t.surface, borderRadius: 18, borderWidth: 1, borderColor: t.line }}>
+          {passMsg ? <Muted>{passMsg}</Muted> : pass?.until ? <Muted>Your {name} pass is on until {dayAndTime(pass.until)}.</Muted> : pass ? (
+            <>
+              <Text style={{ ...FONT.bodySemi, fontSize: 15.5, color: t.ink }}>Keep planning with a {name} pass</Text>
+              <Muted>{pass.days} days of many more questions, trip plans and trip chat replies for {pass.currency} {pass.price.toLocaleString()}. {pass.currency === "KES" ? "Pay once with M-Pesa or a card." : "Pay once by card."} It doesn&apos;t renew by itself.</Muted>
+              {session
+                ? <Button small label={buying ? "Opening…" : `Get a ${pass.days}-day pass`} busy={buying} onPress={buyPass} />
+                : <Button small label="Sign in to get a pass" onPress={() => router.push("/auth")} />}
+            </>
+          ) : null}
+        </View>
+      ) : null}
 
       <View style={{ paddingHorizontal: 12, paddingTop: 8, paddingBottom: insets.bottom + 8, borderTopWidth: 1, borderTopColor: t.line, backgroundColor: t.bg, gap: 6 }}>
         <View style={{ flexDirection: "row", alignItems: "flex-end", gap: 8, backgroundColor: t.surface, borderRadius: 24, borderWidth: 1, borderColor: t.line, paddingLeft: 16, paddingRight: 6, paddingVertical: 6 }}>

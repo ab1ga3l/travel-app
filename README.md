@@ -66,7 +66,7 @@ Import the repo on [vercel.com/new](https://vercel.com/new), add the same enviro
 - Have a lawyer review `/legal`.
 - Run `supabase/launch-safety.sql` after `schema.sql` (report and block, Aviora limits and passes).
 - Aviora limits: free uses per day are set by `AGENT_DAILY_LIMIT`, `PLAN_DAILY_LIMIT`, `TRIP_CHAT_DAILY_LIMIT` and an overall `AI_DAILY_CAP`; see `src/lib/aiLimit.ts`.
-- Aviora pass: add `PAYSTACK_SECRET_KEY` (and optionally `AVIORA_PASS_PRICE`, `AVIORA_PASS_CURRENCY`, `AVIORA_PASS_DAYS`), and set the Paystack webhook to `/api/pass/webhook`.
+- Aviora pass: add `PAYSTACK_SECRET_KEY` (and optionally `AVIORA_PASS_PRICE`, `AVIORA_PASS_CURRENCY`, `AVIORA_PASS_DAYS`; the default is USD 3 for 7 days), and set the Paystack webhook to `/api/pass/webhook`.
 - Delete account needs `SUPABASE_SERVICE_ROLE_KEY` on the website, because the phone app asks the website to do it.
 - Phone app: run `npm install` in `mobile/` to add `expo-notifications` (travel nudges) before the next build.
 - Re-check fees and rules in `src/lib/visa.ts` against the official links.

@@ -9,7 +9,7 @@ Everything below is ready to paste. Replace the name if "Tokende" changes.
 - **Short description (Google, 80 max):** Plan trips and company retreats: visas for your passport, group plans and your map.
 - **Category:** Travel (secondary: Productivity)
 - **Age rating:** 4+ / Everyone. The community allows user posts, so answer "yes" to user-generated content and describe moderation: anyone can report a post or reply and block its author, posts reported by 3 people are hidden automatically, and reports are reviewed within 24 hours (Supabase → Table Editor → reports).
-- **Price:** Free. The Aviora pass is sold on the website only (Paystack: M-Pesa and cards). The phone apps never show or link to it, because Apple and Google require their own in-app purchase for anything bought inside an app. A pass bought on the website works in the apps, which both stores allow. To sell it inside the apps later, add it as an in-app purchase (for example with RevenueCat).
+- **Price:** Free. The Aviora pass is sold on the website only (Paystack, priced in USD: cards and Apple Pay). The phone apps never show or link to it, because Apple and Google require their own in-app purchase for anything bought inside an app. A pass bought on the website works in the apps, which both stores allow. To sell it inside the apps later, add it as an in-app purchase (for example with RevenueCat).
 - **Support URL:** https://travel-app-seven-lake.vercel.app/about
 - **Privacy policy URL:** https://travel-app-seven-lake.vercel.app/privacy
 - **Terms URL:** https://travel-app-seven-lake.vercel.app/terms

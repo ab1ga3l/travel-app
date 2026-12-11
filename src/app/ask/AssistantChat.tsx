@@ -74,7 +74,7 @@ export function AssistantChat() {
   async function buyPass() {
     setBuying(true); setPassMsg("");
     try {
-      const r = await fetch("/api/pass", { method: "POST", headers: await authHeaders() });
+      const r = await fetch("/api/pass", { method: "POST", headers: { "Content-Type": "application/json", ...(await authHeaders()) }, body: JSON.stringify({ back: "/ask" }) });
       const j = await r.json().catch(() => ({}));
       if (r.ok && j.url) { window.location.href = j.url; return; }
       setPassMsg(j.error ?? "Couldn't open the payment page. Please try again.");
@@ -116,7 +116,7 @@ export function AssistantChat() {
         {limited && pass?.onSale && !pass.until && (
           <div className="card card-soft" style={{ gap: 8 }}>
             <strong>Keep planning with an {nick} pass</strong>
-            <span className="muted">{pass.days} days of many more questions, trip plans and trip chat replies for {pass.currency} {pass.price.toLocaleString()}. Pay once with M-Pesa or a card. It doesn&apos;t renew by itself.</span>
+            <span className="muted">{pass.days} days of many more questions, trip plans and trip chat replies for {pass.currency} {pass.price.toLocaleString()}. {pass.currency === "KES" ? "Pay once with M-Pesa or a card." : "Pay once by card."} It doesn&apos;t renew by itself.</span>
             {session
               ? <button type="button" className="btn btn-sun" style={{ justifySelf: "start" }} disabled={buying} onClick={buyPass}>{buying ? "Opening…" : `Get a ${pass.days}-day pass`}</button>
               : <Link href="/auth?next=/ask" className="btn btn-sun" style={{ justifySelf: "start" }}>Sign in to get a pass</Link>}

@@ -77,7 +77,7 @@ export async function allowAi(req: Request, feature: AiFeature, what: string): P
     // The phone apps may not point people to a payment outside Apple's and Google's own, so they send
     // "x-tokende-client: app" and get no mention of the pass. A pass bought on the website still works there.
     const inApp = req.headers.get("x-tokende-client") === "app";
-    const more = inApp ? "Come back tomorrow." : `Come back tomorrow, or get an ${APP.assistant} pass for more.`;
+    const more = inApp ? "Come back tomorrow." : `Come back tomorrow, or get an ${APP.assistant} pass on the Ask ${APP.assistant} screen for more.`;
     return { ok: false, status: 429, reason: "daily", signedIn: !!user, error: `That's today's ${limit} free ${what}. ${more}` };
   }
   if (!(await take("site:all", SITE_CAP))) {

@@ -8,14 +8,14 @@ import { passUntil } from "@/lib/aiLimit";
 
 const SECRET = process.env.PAYSTACK_SECRET_KEY;
 export const PASS = {
-  /** Price in the currency's main unit, e.g. 300 = KES 300. */
-  price: Number(process.env.AVIORA_PASS_PRICE || 300),
-  currency: (process.env.AVIORA_PASS_CURRENCY || "KES").toUpperCase(),
+  /** Price in the currency's main unit, e.g. 3 = USD 3. */
+  price: Number(process.env.AVIORA_PASS_PRICE || 3),
+  currency: (process.env.AVIORA_PASS_CURRENCY || "USD").toUpperCase(),
   days: Number(process.env.AVIORA_PASS_DAYS || 7),
 };
 export const passOnSale = Boolean(SECRET && admin);
 
-/** Paystack counts money in the smallest unit (cents), so KES 300 is 30000. */
+/** Paystack counts money in the smallest unit (cents), so USD 3 is 300. */
 const subunits = (amount: number) => Math.round(amount * 100);
 
 async function paystack<T>(path: string, init?: RequestInit): Promise<T | null> {

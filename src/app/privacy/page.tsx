@@ -14,7 +14,7 @@ const SECTIONS: [string, React.ReactNode][] = [
     <li><strong>Trips:</strong> destinations, dates, plans, flights and stays you add, votes, the group pot and shared expenses, chat messages, photos and signatures on trip pages, and safety check-ins you choose to send.</li>
     <li><strong>Company retreats:</strong> details an organiser or attendee adds: work email, team, attendance status, passport expiry date, emergency contact, room, dietary needs and T-shirt size. <strong>We never ask for or store passport numbers.</strong></li>
     <li><strong>Messages to {APP.assistant}:</strong> what you type to our AI assistant, and the trip details needed to answer.</li>
-    <li><strong>{APP.assistant} pass:</strong> if you buy one, the payment reference, amount and when your pass ends. Paystack handles the payment; we never see your card details or M-Pesa PIN.</li>
+    <li><strong>{APP.assistant} pass:</strong> if you buy one, the payment reference, amount and when your pass ends. Paystack handles the payment; we never see your card details or PIN.</li>
     <li><strong>Usage counts:</strong> how many times a day you, or your network address if you&apos;re signed out, used {APP.assistant}, to apply the free daily limit. We keep these for up to 30 days.</li>
     <li><strong>Reports and blocks:</strong> posts or replies you report, and people you block.</li>
     <li><strong>Basic technical data:</strong> needed to run the service securely, such as error logs.</li>
