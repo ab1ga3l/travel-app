@@ -1,4 +1,5 @@
 -- Tokende database. Run this once in the Supabase SQL editor.
+-- After this file, run supabase/launch-safety.sql (report and block, Aviora limits and passes).
 -- Then in Authentication → Providers turn on: Phone (SMS, e.g. via Twilio or Africa's Talking-compatible provider),
 -- Email (OTP code), Google and Apple. Add your site URL and /auth to the redirect allow list.
 

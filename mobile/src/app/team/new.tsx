@@ -10,7 +10,7 @@ import { currencyFor } from "@/shared/money";
 import { RETREAT_IDEAS } from "@/shared/teams";
 import { buildTrip } from "@/shared/tripBuild";
 import { tripFromPlan, type AiPlan } from "@/shared/tripText";
-import { API_URL, apiReady } from "@/lib/supabase";
+import { API_URL, apiReady, authHeaders } from "@/lib/supabase";
 import type { PlanItem, TripBrief } from "@/shared/tripTypes";
 import { flag, nameOf } from "@/shared/world";
 import { FONT, useTheme } from "@/theme";
@@ -76,7 +76,7 @@ export default function NewRetreat() {
     if (apiReady) {
       try {
         const sentence = `A ${days}-day company retreat (${purpose}) for ${n} people from ${company.trim()} in ${place ? `${place}, ` : ""}${nameOf(country)}${place ? " (keep it in this place)" : ""}${start ? ` starting ${start}` : ""}. Include arrivals, working sessions, a team activity, meals, free time and departure.${Number(budget) ? ` Budget about ${currency} ${Number(budget).toLocaleString()} a head.` : ""}`;
-        const res = await fetch(`${API_URL}/api/plan-trip`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: sentence, currency, passport: profile.passport, home: profile.home, vibes: [], budget: profile.budget, pace: "balanced" }) });
+        const res = await fetch(`${API_URL}/api/plan-trip`, { method: "POST", headers: { "Content-Type": "application/json", ...(await authHeaders()) }, body: JSON.stringify({ text: sentence, currency, passport: profile.passport, home: profile.home, vibes: [], budget: profile.budget, pace: "balanced" }) });
         const j = await res.json().catch(() => ({}));
         if (res.ok && j.plan?.days?.length) {
           const ai = tripFromPlan(j.plan as AiPlan, profile, session?.user.id);

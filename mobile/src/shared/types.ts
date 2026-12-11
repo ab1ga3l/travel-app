@@ -21,6 +21,8 @@ export interface Profile {
   assistantNickname?: string;
   onboarded?: boolean;
   publicMap?: boolean;
+  /** Phone app: playful trip ideas and trip countdowns as notifications. */
+  nudges?: boolean;
   avatar?: string; // photo picked on the phone (local file or data URL)
   avatarEmoji?: string; // animated emoji avatar, used when there is no photo
   /** How they use the app: their own trips, or company retreats. Switchable any time. */

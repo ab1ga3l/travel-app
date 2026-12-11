@@ -23,3 +23,9 @@ export const LIVE_SITE = "https://travel-app-seven-lake.vercel.app";
 export const API_URL = (process.env.EXPO_PUBLIC_API_URL || (Platform.OS === "web" ? "" : LIVE_SITE)).replace(/\/$/, "");
 /** Whether Aviora can be reached: a configured server, or the website when the app runs as its /app preview. */
 export const apiReady = Boolean(API_URL) || Platform.OS === "web";
+
+/** Signs a request to the website's API as the signed-in traveller, and says it comes from the phone app. */
+export async function authHeaders(): Promise<Record<string, string>> {
+  const token = (await sb()?.auth.getSession())?.data.session?.access_token;
+  return { "x-tokende-client": "app", ...(token ? { Authorization: `Bearer ${token}` } : {}) };
+}

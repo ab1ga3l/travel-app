@@ -3,18 +3,26 @@ import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { APP } from "@/lib/site";
 import { useApp } from "@/lib/store";
+import { authHeaders } from "@/lib/supabaseBrowser";
+import Link from "next/link";
 import { nameOf } from "@/lib/world";
 
 type Turn = { role: "user" | "assistant"; content: string };
+type PassInfo = { price: number; currency: string; days: number; onSale: boolean; until: string | null };
+const dayAndTime = (iso: string) => new Date(iso).toLocaleString(undefined, { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
 
 export function AssistantChat() {
   const sp = useSearchParams();
-  const { profile } = useApp();
+  const { profile, session } = useApp();
   const nick = APP.assistant;
   const [turns, setTurns] = useState<Turn[]>([]);
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [limited, setLimited] = useState(false);
+  const [pass, setPass] = useState<PassInfo | null>(null);
+  const [passMsg, setPassMsg] = useState("");
+  const [buying, setBuying] = useState(false);
   const endRef = useRef<HTMLDivElement>(null);
   const sentQ = useRef(false);
 
@@ -34,15 +42,44 @@ export function AssistantChat() {
     setTurns(next); setInput(""); setBusy(true); setError("");
     try {
       const res = await fetch("/api/chat", {
-        method: "POST", headers: { "Content-Type": "application/json" },
+        method: "POST", headers: { "Content-Type": "application/json", ...(await authHeaders()) },
         body: JSON.stringify({ messages: next, profile: profile ? { name: profile.name, passport: profile.passport, home: profile.home, vibes: profile.vibes, interests: profile.interests, budget: profile.budget, company: profile.company, pace: profile.pace, assistantStyle: profile.assistantStyle } : undefined }),
       });
       const data = await res.json();
+      if (res.status === 429 && data.limit === "daily") setLimited(true);
       if (!res.ok) throw new Error(data.error || "Something went wrong.");
       setTurns([...next, { role: "assistant", content: data.reply }]);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Something went wrong.");
     } finally { setBusy(false); }
+  }
+
+  // The pass: its price, whether this traveller has one, and confirming a payment on the way back from checkout.
+  useEffect(() => {
+    (async () => {
+      const headers = await authHeaders();
+      const ref = sp.get("reference");
+      if (ref && headers.Authorization) {
+        const r = await fetch("/api/pass/confirm", { method: "POST", headers: { "Content-Type": "application/json", ...headers }, body: JSON.stringify({ reference: ref }) });
+        const j = await r.json().catch(() => ({}));
+        setPassMsg(r.ok ? `Thank you! Your ${nick} pass is on until ${dayAndTime(j.until)}.` : j.error ?? "We couldn't confirm the payment yet.");
+        if (r.ok) setLimited(false);
+      }
+      const r = await fetch("/api/pass", { headers });
+      if (r.ok) setPass(await r.json());
+    })().catch(() => {});
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sp, session]);
+
+  async function buyPass() {
+    setBuying(true); setPassMsg("");
+    try {
+      const r = await fetch("/api/pass", { method: "POST", headers: await authHeaders() });
+      const j = await r.json().catch(() => ({}));
+      if (r.ok && j.url) { window.location.href = j.url; return; }
+      setPassMsg(j.error ?? "Couldn't open the payment page. Please try again.");
+    } catch { setPassMsg("Couldn't open the payment page. Please try again."); }
+    setBuying(false);
   }
 
   useEffect(() => {
@@ -74,6 +111,17 @@ export function AssistantChat() {
           </div>
         )}
         {error && <p role="alert" className="note">{error}</p>}
+        {passMsg && <p role="status" className="note">{passMsg}</p>}
+        {pass?.until && !passMsg && <p className="muted" style={{ fontSize: "0.85rem" }}>Your {nick} pass is on until {dayAndTime(pass.until)}.</p>}
+        {limited && pass?.onSale && !pass.until && (
+          <div className="card card-soft" style={{ gap: 8 }}>
+            <strong>Keep planning with an {nick} pass</strong>
+            <span className="muted">{pass.days} days of many more questions, trip plans and trip chat replies for {pass.currency} {pass.price.toLocaleString()}. Pay once with M-Pesa or a card. It doesn&apos;t renew by itself.</span>
+            {session
+              ? <button type="button" className="btn btn-sun" style={{ justifySelf: "start" }} disabled={buying} onClick={buyPass}>{buying ? "Opening…" : `Get a ${pass.days}-day pass`}</button>
+              : <Link href="/auth?next=/ask" className="btn btn-sun" style={{ justifySelf: "start" }}>Sign in to get a pass</Link>}
+          </div>
+        )}
         <form className="row" onSubmit={(e) => { e.preventDefault(); send(input); }}>
           <label htmlFor="wq" className="lbl" style={{ flexBasis: "100%", marginBottom: -4 }}>Your question</label>
           <input id="wq" value={input} maxLength={2000} onChange={(e) => setInput(e.target.value)} placeholder="Can I extend my visa in Thailand?" style={{ flex: "1 1 260px" }} />

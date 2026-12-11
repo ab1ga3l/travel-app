@@ -4,6 +4,7 @@ import { NextResponse } from "next/server";
 import Anthropic from "@anthropic-ai/sdk";
 import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import { z } from "zod";
+import { allowAi } from "@/lib/aiLimit";
 import { COUNTRIES } from "@/lib/countries";
 import { EXTRAS } from "@/lib/countryExtras";
 import { gemsFor } from "@/lib/gems";
@@ -56,6 +57,8 @@ export async function POST(req: Request) {
   const parsed = Body.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: "Tell Aviora a bit more about the trip." }, { status: 400 });
   const b = parsed.data;
+  const gate = await allowAi(req, "plan", "trip plans");
+  if (!gate.ok) return NextResponse.json({ error: gate.error, limit: gate.reason, signedIn: gate.signedIn }, { status: gate.status });
   const guides = COUNTRIES.map((c) => {
     const gems = gemsFor(c.code).map((g) => g.name).join(", ");
     return `${c.code} ${c.name}: best months ${c.bestMonths.join(",")}; daily USD ${c.dailyBudget.join("/")}; ${EXTRAS[c.code]?.tagline ?? ""}${gems ? ` Gems: ${gems}.` : ""}`;

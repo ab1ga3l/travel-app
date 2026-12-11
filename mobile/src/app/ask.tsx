@@ -7,7 +7,7 @@ import { AvioraMark } from "@/components/AvioraMark";
 import { Icon } from "@/components/Icon";
 import { Muted, tap } from "@/components/ui";
 import { useApp } from "@/lib/store";
-import { API_URL } from "@/lib/supabase";
+import { API_URL, authHeaders } from "@/lib/supabase";
 import { APP } from "@/shared/site";
 import { nameOf } from "@/shared/world";
 import { FONT, useTheme } from "@/theme";
@@ -57,7 +57,7 @@ export default function Ask() {
     setMsgs(next); setText(""); setBusy(true);
     setTimeout(() => list.current?.scrollToEnd({ animated: true }), 50);
     try {
-      const r = await fetch(`${API_URL}/api/chat`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ messages: next, profile: profile ? { name: profile.name, passport: profile.passport, home: profile.home, vibes: profile.vibes, interests: profile.interests, budget: profile.budget, company: profile.company, pace: profile.pace, assistantStyle: profile.assistantStyle } : undefined }) });
+      const r = await fetch(`${API_URL}/api/chat`, { method: "POST", headers: { "Content-Type": "application/json", ...(await authHeaders()) }, body: JSON.stringify({ messages: next, profile: profile ? { name: profile.name, passport: profile.passport, home: profile.home, vibes: profile.vibes, interests: profile.interests, budget: profile.budget, company: profile.company, pace: profile.pace, assistantStyle: profile.assistantStyle } : undefined }) });
       const j = await r.json().catch(() => ({}));
       setMsgs([...next, { role: "assistant", content: r.ok && j.reply ? j.reply : j.error ?? `${name} is getting ready and will be able to answer very soon.` }]);
     } catch { setMsgs([...next, { role: "assistant", content: "I couldn't connect. Check your internet and try again." }]); }

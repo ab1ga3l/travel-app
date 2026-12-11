@@ -1,9 +1,10 @@
-import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from "expo-router";
+import { DarkTheme, DefaultTheme, Stack, ThemeProvider, router } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { useEffect } from "react";
 import { Platform } from "react-native";
 import { AppProvider, useApp } from "@/lib/store";
+import { onNudgeTap, scheduleNudges } from "@/lib/nudges";
 import { FONT, useTheme } from "@/theme";
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
@@ -18,7 +19,7 @@ if (Platform.OS === "web" && typeof document !== "undefined" && !document.getEle
 
 function Root() {
   const t = useTheme();
-  const { ready, session, guest, seenIntro, profile } = useApp();
+  const { ready, session, guest, seenIntro, profile, tripDocs } = useApp();
   // The app uses the phone's own font, so there's nothing to download before showing it.
   const loaded = ready;
   useEffect(() => {
@@ -30,6 +31,14 @@ function Root() {
       document.getElementById("tk-boot")?.remove();
     }
   }, [loaded]);
+  // Travel nudges: keep the scheduled ones in step with the profile and trips, and open the right screen on tap.
+  const nudgeKey = profile?.nudges ? `${profile.name}|${profile.budget}|${tripDocs.map((d) => `${d.id}:${d.start}:${d.end}`).join(",")}` : "";
+  useEffect(() => {
+    if (!nudgeKey || !profile) return;
+    scheduleNudges(profile, tripDocs).catch(() => {});
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [nudgeKey]);
+  useEffect(() => onNudgeTap((url) => router.push(url as never)), []);
   if (!loaded) return null;
 
   // First run: create account or log in → intro slides → about you. Then the app.
