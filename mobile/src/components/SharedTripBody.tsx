@@ -1,6 +1,7 @@
 // The plan itself, read-only: countdown, summary, announcements, flights and stays, and every day.
 // Used for shared links and for the preview before you save a new trip.
-import { Text, View } from "react-native";
+import { Linking, Text, View } from "react-native";
+import { spotLink } from "@/components/trip/PlanTab";
 import { MONO } from "@/components/BoardingPass";
 import { CountdownCard, longDate } from "@/components/CountdownCard";
 import { Muted } from "@/components/ui";
@@ -72,6 +73,9 @@ export function SharedTripBody({ s }: { s: SharedTrip }) {
                   <Text style={{ ...FONT.body, fontSize: 15, color: t.ink }}>{title}</Text>
                   {note ? <Muted style={{ fontSize: 12.5 }}>{note}</Muted> : null}
                 </View>
+                {kind !== "note" && kind !== "flight" && !/ask your host|ask locals/i.test(title) && (
+                  <Text accessibilityRole="link" onPress={() => Linking.openURL(spotLink({ id: "", day: n, title, kind, note } as never, s.c))} style={{ ...FONT.bodySemi, fontSize: 12, color: t.brandText, paddingTop: 2 }}>📍 Map</Text>
+                )}
               </View>
             ))}
           </View>

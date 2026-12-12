@@ -36,11 +36,14 @@ const fromB64 = (raw: string) => {
   return new TextDecoder().decode(bytes);
 };
 
+/** Shorten at a word boundary, with an ellipsis. */
+const cut = (t: string, n: number) => (t.length <= n ? t : `${t.slice(0, t.lastIndexOf(" ", n - 1) > n * 0.6 ? t.lastIndexOf(" ", n - 1) : n - 1)}…`);
+
 export function packTrip(trip: TripDoc): SharedTrip {
   return {
     v: 1, n: trip.name, c: trip.country, p: trip.places, s: trip.start, e: trip.end, d: trip.days, m: trip.month, k: trip.code,
     t: trip.team ? { company: trip.team.company, purpose: trip.team.purpose, people: trip.members.filter((m) => m.status !== "declined").length } : undefined,
-    i: [...trip.items].sort((a, b) => a.day - b.day || (a.time ?? "99").localeCompare(b.time ?? "99")).slice(0, 80).map((x) => [x.day, x.time ?? "", x.title.slice(0, 90), x.kind, (x.note ?? "").slice(0, 60)]),
+    i: [...trip.items].sort((a, b) => a.day - b.day || (a.time ?? "99").localeCompare(b.time ?? "99")).slice(0, 80).map((x) => [x.day, x.time ?? "", x.title.slice(0, 90), x.kind, cut(x.note ?? "", 84)]),
     f: (trip.flights ?? []).slice(0, 6).map((x) => [x.from, x.to, x.departs ?? "", x.number ?? ""]),
     st: (trip.stays ?? []).filter((x) => x.status === "booked").slice(0, 4).map((x) => [x.name.slice(0, 60), x.area ?? "", x.checkIn ?? "", x.checkOut ?? ""]),
     a: (trip.announcements ?? []).slice(0, 3).map((x) => x.text.slice(0, 200)),

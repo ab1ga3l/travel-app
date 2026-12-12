@@ -74,6 +74,8 @@ export async function POST(req: Request) {
       output_config: { effort: "low", format: betaZodOutputFormat(Plan) },
       system: `You are Aviora, the travel companion in an Africa-first travel app. Turn the traveller's description into a complete, realistic trip plan.
 - Use real, specific places. Prefer the app's hidden gems where they fit.
+- Never write a generic item like "Dinner", "Explore the city" or "Shopping". Every meal names the actual restaurant, market or street-food spot; every activity names the actual sight, tour or beach; every shopping stop names the market or shop. Put the neighbourhood and one useful tip in the note (what to order, when to go, what to book).
+- Include at least one named lunch and one named dinner spot on each full day, and one named market or shop during the trip. Choose long-running, well-known places so they still exist.
 - If they name specific towns, islands or areas (for example "Malindi and Watamu"), keep every day in and around those places. Never move the trip to other towns in the same country unless they ask. Split the days sensibly between the places they named and include the transfer between them.
 - Times, costs and budgets must be realistic for the destination and the traveller's budget level. Costs are per person in ${b.currency}.
 - If they gave a total or per-person budget, keep the plan within it. If not, estimate one for their budget level.

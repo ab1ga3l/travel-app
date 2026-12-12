@@ -5,12 +5,16 @@ import { gemsFor } from "@/shared/gems";
 import { tripDays } from "@/shared/tripBuild";
 import type { ItemKind, PlanItem } from "@/shared/tripTypes";
 import { nameOf } from "@/shared/world";
+import { mapsLink } from "@/shared/places";
 import { FONT, useTheme } from "@/theme";
 import { MONO } from "@/components/BoardingPass";
 import { type TabProps, uid } from "./shared";
 
 const KINDS: [ItemKind, string][] = [["activity", "🎟️"], ["food", "🍲"], ["stay", "🛏️"], ["flight", "✈️"], ["transport", "🚌"], ["event", "🎉"], ["note", "📝"]];
 const icon = (k: ItemKind) => KINDS.find(([x]) => x === k)?.[1] ?? "•";
+/** "Dinner: Lukmaan Restaurant" → "Lukmaan Restaurant"; the area is the first part of the note. */
+export const spotLink = (i: PlanItem, country: string) =>
+  mapsLink(i.title.replace(/^(Breakfast|Lunch|Dinner|Shop|Night out|Night|Sundowner|Visit|See|Do):\s*/i, ""), (i.note ?? "").split(" · ")[0].slice(0, 40), nameOf(country));
 
 export function PlanTab({ trip, update }: TabProps) {
   const t = useTheme();
@@ -89,6 +93,11 @@ export function PlanTab({ trip, update }: TabProps) {
                     </View>
                     {i.cost ? <Text style={{ fontFamily: MONO, fontSize: 11.5, color: t.muted }}>{trip.currency} {i.cost.toLocaleString()}</Text> : null}
                   </View>
+                  {i.kind !== "note" && i.kind !== "flight" && !/ask your host|ask locals/i.test(i.title) && (
+                    <Pressable accessibilityRole="link" onPress={() => { tap(); Linking.openURL(spotLink(i, trip.country)); }} style={{ alignSelf: "flex-start", borderRadius: 999, borderWidth: 1, borderColor: t.line, paddingHorizontal: 10, paddingVertical: 4 }}>
+                      <Text style={{ ...FONT.bodySemi, fontSize: 12, color: t.ink }}>📍 Map</Text>
+                    </Pressable>
+                  )}
                   {open === i.id && (
                     <Row gap={8} wrap>
                       <Chip label="← Earlier day" onPress={() => { tap(); move(i.id, d - 1); }} />
