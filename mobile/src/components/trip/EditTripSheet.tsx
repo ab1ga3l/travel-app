@@ -65,7 +65,7 @@ export function EditTripSheet({ trip, open, onClose, update }: { trip: TripDoc; 
           <Pressable onPress={async () => {
             tap();
             if (!confirmDelete) { setConfirmDelete(true); setTimeout(() => setConfirmDelete(false), 4000); return; }
-            await deleteTrip(trip.id); onClose(); if (router.canGoBack()) router.back(); else router.replace("/trips");
+            await deleteTrip(trip.id); onClose(); if (router.canGoBack()) router.back(); else router.replace("/");
           }} style={{ borderRadius: 14, borderWidth: 1, borderColor: t.stop, paddingVertical: 12, alignItems: "center" }}>
             <Text style={{ ...FONT.bodySemi, fontSize: 15, color: t.stop }}>{confirmDelete ? "Tap again to delete this trip" : "Delete trip"}</Text>
           </Pressable>

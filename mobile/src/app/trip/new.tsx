@@ -12,12 +12,14 @@ import { DateField } from "@/components/DateField";
 import { Icon } from "@/components/Icon";
 import { Chip, Field, Label, Muted, Row, Screen, tap } from "@/components/ui";
 import { useApp } from "@/lib/store";
+import { useMoney } from "@/lib/useMoney";
+import { budgetLines, EAT_STYLES, type EatStyle } from "@/shared/budget";
 import { API_URL, apiReady, authHeaders } from "@/lib/supabase";
 import { currencyFor } from "@/shared/money";
 import { APP, fromPicks, OCCASIONS, type Occasion, VIBE_PICKS } from "@/shared/site";
 import { buildTrip, occasionWord, type TripAnswers } from "@/shared/tripBuild";
 import { tripFromPlan, tripFromText, type AiPlan } from "@/shared/tripText";
-import type { TripBrief, TripDoc } from "@/shared/tripTypes";
+import type { TripDoc } from "@/shared/tripTypes";
 import { nameOf } from "@/shared/world";
 import { FONT, useTheme } from "@/theme";
 
@@ -47,6 +49,9 @@ export default function NewTrip() {
   const [other, setOther] = useState(false);
   const [custom, setCustom] = useState(profile?.customVibe ?? "");
   const [budget, setBudget] = useState("");
+  const [budgetFor, setBudgetFor] = useState<"each" | "group">("each");
+  const [eat, setEat] = useState<EatStyle>(profile?.budget === "treat" ? "treat" : profile?.budget === "backpacker" ? "local" : "mix");
+  const { rates } = useMoney();
   const [how, setHow] = useState<"aviora" | "myself">("aviora");
   const [occasion, setOccasion] = useState<Occasion>("none");
   const [describe, setDescribe] = useState(false);
@@ -85,17 +90,28 @@ export default function NewTrip() {
         ? `${occasionWord(occasion)} in ${places.length ? places.join(" & ") : nameOf(country)}`
         : place.trim() ? places.join(" & ") : undefined,
       country, places, occasion, vibes: picks.length ? fromPicks(picks).vibes : profile.vibes, company: who, people: headcount,
-      start, end: start ? addDays(start, n - 1) : undefined, days: n, budgetPerPerson: Number(budget) || 0, currency, customVibe: other ? custom : undefined,
+      start, end: start ? addDays(start, n - 1) : undefined, days: n, budgetPerPerson: Number(budget) || 0, budgetFor, eat, rates, currency, customVibe: other ? custom : undefined,
+    };
+    const each = budgetFor === "group" ? Math.round((Number(budget) || 0) / headcount) : Number(budget) || 0;
+    /** The budget, part by part, and whether the plan fits it. */
+    const withBudget = (x: TripDoc, by: "aviora" | "quick", summary: string): TripDoc => {
+      const lines = budgetLines(x, headcount, rates);
+      const total = lines.reduce((s2, l) => s2 + l.amount, 0);
+      const fmt = (v: number) => `${currency} ${Math.round(v).toLocaleString()}`;
+      const verdict = !each ? `About ${fmt(total)} each, not counting flights.`
+        : total <= each ? `Fits your budget of ${fmt(each)} each, with about ${fmt(each - total)} to spare (flights not included).`
+        : `About ${fmt(total - each)} over your budget of ${fmt(each)} each. Pick a cheaper stay below, or swap a fancy dinner for a local one.`;
+      return { ...x, brief: { summary: `${summary} ${verdict}`, budget: lines, tips: x.brief?.tips ?? [], packing: x.brief?.packing ?? [], by } };
     };
     let trip: TripDoc | null = null;
     if (how === "aviora") {
-      const sentence = `A ${n}-day trip to ${places.length ? `${places.join(" and ")}, ` : ""}${nameOf(country)}${places.length ? ` (only these places)` : ""}${start ? ` starting ${start}` : ""}, ${who === "solo" ? "solo" : `${headcount} people (${who})`}.${occasion !== "none" ? ` It's for a ${OCCASIONS.find((o) => o.id === occasion)?.label.toLowerCase()}: plan something special for it.` : ""}${vibeWords.length ? ` Vibe: ${vibeWords.join(", ")}.` : ""}${Number(budget) ? ` Budget about ${currency} ${Number(budget).toLocaleString()} each.` : ""}`;
+      const sentence = `A ${n}-day trip to ${places.length ? `${places.join(" and ")}, ` : ""}${nameOf(country)}${places.length ? ` (only these places)` : ""}${start ? ` starting ${start}` : ""}, ${who === "solo" ? "solo" : `${headcount} people (${who})`}.${occasion !== "none" ? ` It's for a ${OCCASIONS.find((o) => o.id === occasion)?.label.toLowerCase()}: plan something special for it.` : ""}${vibeWords.length ? ` Vibe: ${vibeWords.join(", ")}.` : ""}${each ? ` Budget about ${currency} ${each.toLocaleString()} each, everything except flights: include where to stay with prices for every night, and keep the total inside it.` : ""} Food: ${EAT_STYLES.find((e) => e.id === eat)?.sub.toLowerCase()}; for every dinner name a local spot and a fancier option.`;
       trip = await askAviora(sentence);
-      if (trip) trip = { ...trip, name: answers.name ?? trip.name, occasion, start: answers.start ?? trip.start, end: answers.end ?? trip.end, days: n, company: who, customVibe: answers.customVibe, places: answers.places?.length ? answers.places : trip.places };
+      if (trip) trip = { ...trip, stays: trip.stays?.length ? trip.stays : buildTrip(answers, profile, session?.user.id).stays, eat, budgetFor, name: answers.name ?? trip.name, occasion, start: answers.start ?? trip.start, end: answers.end ?? trip.end, days: n, company: who, customVibe: answers.customVibe, places: answers.places?.length ? answers.places : trip.places };
       if (!trip) {
         // Aviora isn't reachable: a starter plan from our own guides, clearly labelled.
         const base = buildTrip(answers, profile, session?.user.id);
-        const brief: TripBrief = { summary: `A ${n}-day starter plan for ${nameOf(country)} built from our guides. Change anything; ${APP.assistant} can fill in more when she's online.`, budget: answers.budgetPerPerson ? [{ label: "Your budget", amount: answers.budgetPerPerson }] : [], tips: [], packing: [], by: "quick" };
+
         // The moment the trip is for, on the second evening (or the only one)
         const SPECIAL: Partial<Record<Occasion, string>> = {
           birthday: "🎂 Birthday dinner somewhere special", honeymoon: "💍 Sunset dinner for two", proposal: "💐 The proposal: book a private sunset spot",
@@ -103,8 +119,9 @@ export default function NewTrip() {
         };
         const special = SPECIAL[occasion];
         const items = special ? [...base.items, { id: `${base.id}-occ`, day: Math.min(2, n), time: "20:00", title: special, kind: "event" as const }] : base.items;
-        trip = { ...base, items, brief };
+        trip = withBudget({ ...base, items }, "quick", `A ${n}-day plan for ${places.length ? places.join(" & ") : nameOf(country)} from our local guides: named places to eat, see and shop, with rough prices.`);
       }
+      else if (!trip.brief?.budget?.length) trip = withBudget(trip, "aviora", trip.brief?.summary ?? "");
     } else {
       trip = { ...buildTrip(answers, profile, session?.user.id), items: [] };
     }
@@ -200,7 +217,25 @@ export default function NewTrip() {
           {other && <Field value={custom} onChangeText={setCustom} placeholder="Type your own, e.g. jazz bars, birdwatching" maxLength={80} autoFocus />}
         </>)}
 
-        {section(`Budget each (${currency})`, <Field value={budget} onChangeText={(v) => setBudget(v.replace(/\D/g, ""))} placeholder="Optional" keyboardType="number-pad" />)}
+        {section(`Budget (${currency})`, <>
+          <Field value={budget ? Number(budget).toLocaleString() : ""} onChangeText={(v) => setBudget(v.replace(/\D/g, "").slice(0, 10))} placeholder="e.g. 100,000" keyboardType="number-pad" />
+          {headcount > 1 && <Row gap={8}>
+            <Chip label="Per person" on={budgetFor === "each"} onPress={() => setBudgetFor("each")} />
+            <Chip label={`For all ${headcount} of us`} on={budgetFor === "group"} onPress={() => setBudgetFor("group")} />
+          </Row>}
+        </>, "Everything except flights: where you stay, food, activities and getting around. We'll show places to stay for your nights that fit it.")}
+
+        {section("How do you like to eat?", <View style={{ gap: 8 }}>
+          {EAT_STYLES.map((e) => (
+            <Pressable key={e.id} onPress={() => { tap(); setEat(e.id); }} style={{ flexDirection: "row", alignItems: "center", gap: 12, borderRadius: 16, borderWidth: 1.5, borderColor: eat === e.id ? t.brandText : t.line, backgroundColor: eat === e.id ? t.surface2 : t.surface, paddingVertical: 12, paddingHorizontal: 14 }}>
+              <Text style={{ fontSize: 22 }}>{e.emoji}</Text>
+              <View style={{ flex: 1 }}>
+                <Text style={{ ...FONT.bodySemi, fontSize: 15, color: t.ink }}>{e.label}</Text>
+                <Muted style={{ fontSize: 13 }}>{e.sub}</Muted>
+              </View>
+            </Pressable>
+          ))}
+        </View>, "Every dinner still comes with a second choice, so you can switch on the night.")}
 
         {section("How do you want to plan it?", <View style={{ flexDirection: "row", gap: 10 }}>
           {([["aviora", "aviora", `${APP.assistant} plans it`, "Every day, costs, tips and what to pack"], ["myself", "edit", "I'll plan it myself", "Empty days you fill in as you go"]] as const).map(([k, icon, title, sub]) => {

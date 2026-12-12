@@ -1,7 +1,8 @@
 // The plan itself, read-only: countdown, summary, announcements, flights and stays, and every day.
 // Used for shared links and for the preview before you save a new trip.
-import { Linking, Text, View } from "react-native";
-import { spotLink } from "@/components/trip/PlanTab";
+import { Text, View } from "react-native";
+import { AltChoice, isSpot, SpotLinks, StaysCard } from "@/components/trip/PlanBits";
+import { defaultTown } from "@/shared/places";
 import { MONO } from "@/components/BoardingPass";
 import { CountdownCard, longDate } from "@/components/CountdownCard";
 import { Muted } from "@/components/ui";
@@ -59,23 +60,42 @@ export function SharedTripBody({ s }: { s: SharedTrip }) {
         </View>
       )}
 
+      {s.bl && s.bl.length > 0 && s.cur && (
+        <View style={card}>
+          {h("Budget per person")}
+          {s.bl.map(([label, amount]) => (
+            <View key={label} style={{ flexDirection: "row", justifyContent: "space-between", gap: 10 }}>
+              <Muted style={{ flex: 1, fontSize: 13.5 }}>{label}</Muted>
+              <Text style={{ ...FONT.bodySemi, fontSize: 13.5, color: t.ink }}>{s.cur} {Math.round(amount).toLocaleString()}</Text>
+            </View>
+          ))}
+          <View style={{ flexDirection: "row", justifyContent: "space-between", borderTopWidth: 1, borderTopColor: t.line, paddingTop: 8 }}>
+            <Text style={{ ...FONT.bodyBold, fontSize: 14, color: t.ink }}>Total, without flights</Text>
+            <Text style={{ ...FONT.bodyBold, fontSize: 14, color: t.ink }}>{s.cur} {Math.round(s.bl.reduce((a, x) => a + x[1], 0)).toLocaleString()}</Text>
+          </View>
+        </View>
+      )}
+      {s.o && s.cur && s.i.length > 0 && (
+        <StaysCard currency={s.cur} country={s.c} people={s.pp ?? 2} start={s.s || undefined} end={s.e || undefined} days={s.d ?? Math.max(1, ...s.i.map((x) => x[0]))}
+          place={s.p?.[0] ?? (defaultTown(s.c) ?? s.c).replace(/\b\w/g, (ch: string) => ch.toUpperCase())}
+          stays={s.o.map(([name, area, price, cin, cout], k) => ({ id: `o${k}`, name, area, pricePerNight: price, checkIn: cin || undefined, checkOut: cout || undefined, status: "option", votes: [], addedBy: "" }))} />
+      )}
       <View style={{ gap: 12 }}>
         {h(s.t ? "Agenda" : "The plan")}
         {days.length === 0 && <Muted>The plan is still being put together.</Muted>}
         {days.map((n) => (
           <View key={n} style={{ gap: 6 }}>
             <Text style={{ ...FONT.bodySemi, fontSize: 15, color: t.brandText }}>Day {n}{dayDate(n) ? ` · ${dayDate(n)}` : ""}</Text>
-            {s.i.filter((x) => x[0] === n).map(([, time, title, kind, note], i) => (
+            {s.i.filter((x) => x[0] === n).map(([, time, title, kind, note, cost, alt], i) => (
               <View key={i} style={{ flexDirection: "row", gap: 10, paddingVertical: 4 }}>
                 <Text style={{ fontFamily: MONO, fontSize: 12, color: t.muted, width: 44, paddingTop: 2 }}>{time || "—"}</Text>
                 <Text style={{ fontSize: 16 }}>{KIND[kind] ?? "•"}</Text>
-                <View style={{ flex: 1 }}>
-                  <Text style={{ ...FONT.body, fontSize: 15, color: t.ink }}>{title}</Text>
+                <View style={{ flex: 1, gap: 4 }}>
+                  <Text style={{ ...FONT.body, fontSize: 15, color: t.ink }}>{title}{cost && s.cur ? <Text style={{ color: t.muted, fontSize: 12.5 }}>{`  ·  about ${s.cur} ${cost.toLocaleString()}`}</Text> : null}</Text>
                   {note ? <Muted style={{ fontSize: 12.5 }}>{note}</Muted> : null}
+                  {isSpot(title, kind) && <SpotLinks title={title} note={note} country={s.c} />}
+                  {alt && s.cur ? <AltChoice alt={{ title: alt[0], note: alt[1], cost: alt[2] }} currency={s.cur} fancy={(alt[2] ?? 0) > (cost ?? 0)} country={s.c} /> : null}
                 </View>
-                {kind !== "note" && kind !== "flight" && !/ask your host|ask locals/i.test(title) && (
-                  <Text accessibilityRole="link" onPress={() => Linking.openURL(spotLink({ id: "", day: n, title, kind, note } as never, s.c))} style={{ ...FONT.bodySemi, fontSize: 12, color: t.brandText, paddingTop: 2 }}>📍 Map</Text>
-                )}
               </View>
             ))}
           </View>

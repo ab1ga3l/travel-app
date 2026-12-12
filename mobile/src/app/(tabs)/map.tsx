@@ -53,7 +53,12 @@ export default function MyMap() {
 
   return (
     <Screen>
-      <H1>My map</H1>
+      <Between>
+        <H1>My map</H1>
+        <Pressable accessibilityRole="button" onPress={() => router.push(`/recap?y=${new Date().getFullYear()}`)} style={{ borderRadius: 999, borderWidth: 1, borderColor: t.brandText, paddingHorizontal: 12, paddingVertical: 7 }}>
+          <Text style={{ ...FONT.bodySemi, fontSize: 13, color: t.brandText }}>✨ {new Date().getFullYear()} recap</Text>
+        </Pressable>
+      </Between>
       {/* Travel record */}
       <View style={{ borderRadius: 22, overflow: "hidden", backgroundColor: "#1c0911", borderWidth: 1, borderColor: "rgba(224,87,125,0.25)" }}>
         <Guilloche color={t.brandText} />

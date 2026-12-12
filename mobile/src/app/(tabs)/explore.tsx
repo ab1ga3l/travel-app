@@ -15,7 +15,7 @@ import { countryPhoto } from "@/shared/photos";
 import { visaLabel, type VisaCode } from "@/shared/world";
 import { FONT, tone, useTheme } from "@/theme";
 
-const SHORTCUTS = [["💎", "Hidden gems", "/gems"], ["🎉", "Events", "/events"], ["💬", "Community", "/community"], ["🏡", "Move abroad", "/move"]] as const;
+const SHORTCUTS = [["🛂", "Visa", "/visa"], ["💎", "Hidden gems", "/gems"], ["🎉", "Events", "/events"], ["💬", "Community", "/community"], ["🏡", "Move abroad", "/move"]] as const;
 const short = (v: VisaCode | undefined) => (typeof v === "number" || v === "vf" ? "VISA FREE" : v === "voa" ? "ON ARRIVAL" : v === "ev" ? "EVISA" : v === "eta" ? "ETA ONLINE" : v === "vr" ? "VISA REQ." : "CHECK");
 const ease = (v: VisaCode | undefined) => (v == null ? 1 : typeof v === "number" || v === "vf" || v === "voa" ? 3 : v === "eta" || v === "ev" ? 2 : 0);
 

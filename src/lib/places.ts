@@ -630,11 +630,189 @@ const DEFAULT_TOWN: Record<string, string> = {
   SC: "seychelles", TR: "istanbul", GB: "london", FR: "paris", ZM: "victoria falls",
 };
 
-export function guideFor(place: string): Guide | undefined {
-  const k = place.trim().toLowerCase();
-  return GUIDES[k] ?? GUIDES[ALIASES[k] ?? ""];
+/** A place to stay: [name, area, tier, about USD a night for a room, tip]. */
+export type StaySpot = [name: string, area: string, tier: StayTier, usd: number, tip: string];
+export type StayTier = "budget" | "mid" | "luxury";
+
+/** Restaurants in the guides above that are a dress-up, special-night price. */
+const FINE = new Set(["Emerson Spice Tea House", "The Rock Restaurant", "Talisman", "Carnivore", "Tamarind Mombasa", "Ali Barbour's Cave Restaurant",
+  "Hemingways Watamu", "Peponi Hotel", "Skybar 25", "Nok by Alara", "Heaven Restaurant", "Abou El Sid", "The Boma", "Marble", "Le Chamarel Restaurant", "Marie Antoinette"]);
+
+/** Extra special-night restaurants, and places to stay with a rough nightly price (it changes: always check). */
+const MORE: Record<string, { fine?: Spot[]; stay?: StaySpot[] }> = {
+  zanzibar: { stay: [
+    ["Lost & Found Hostel", "Stone Town", "budget", 25, "Social hostel in the old town"],
+    ["Tembo House Hotel", "Stone Town seafront", "mid", 110, "On the beach in Stone Town, with a pool"],
+    ["Emerson Spice Hotel", "Stone Town", "mid", 180, "Restored merchant's house with the famous rooftop"],
+    ["Park Hyatt Zanzibar", "Stone Town seafront", "luxury", 380, "Infinity pool over the Indian Ocean"],
+    ["Zuri Zanzibar", "Kendwa", "luxury", 550, "Bungalows on one of the island's best beaches"],
+  ] },
+  nairobi: {
+    fine: [["Cultiva Farm", "Karen", "Farm-to-table dinner in a garden; book ahead"]],
+    stay: [
+      ["Wildebeest Eco Camp", "Langata", "budget", 45, "Tents and rooms in a garden, close to the national park"],
+      ["Ibis Styles Nairobi Westlands", "Westlands", "mid", 85, "Simple and central, near restaurants and bars"],
+      ["Tribe Hotel", "Village Market, Gigiri", "mid", 190, "Design hotel with a big heated pool"],
+      ["Hemingways Nairobi", "Karen", "luxury", 550, "Colonial-style suites with Ngong Hills views"],
+      ["Giraffe Manor", "Langata", "luxury", 1500, "Giraffes at breakfast; book many months ahead"],
+    ],
+  },
+  mombasa: { stay: [
+    ["Tamarind Village", "Nyali", "mid", 90, "Apartments over Tudor Creek, next to Tamarind restaurant"],
+    ["Voyager Beach Resort", "Nyali", "mid", 150, "Family resort, all meals included"],
+    ["Sarova Whitesands Beach Resort", "Bamburi", "mid", 160, "Big beach resort with several pools"],
+  ] },
+  diani: { stay: [
+    ["Diani Backpackers", "Diani", "budget", 25, "Hostel a short walk from the beach"],
+    ["The Sands at Nomad", "Diani Beach", "mid", 200, "Beach cottages next to Nomad restaurant"],
+    ["Leopard Beach Resort", "Diani Beach", "mid", 220, "Beach resort with a spa"],
+    ["Almanara Luxury Villas", "Diani Beach", "luxury", 450, "Private villas with your own staff"],
+  ] },
+  malindi: { stay: [["Driftwood Beach Club", "Silversands", "mid", 110, "Relaxed beach club with a pool"]] },
+  watamu: { stay: [
+    ["Turtle Bay Beach Club", "Watamu bay", "mid", 160, "All meals included, right on the bay"],
+    ["Hemingways Watamu", "Watamu beach", "luxury", 320, "Ocean-view rooms and big-game fishing"],
+    ["Medina Palms", "Watamu", "luxury", 380, "Pool villas and suites"],
+  ] },
+  lamu: { stay: [
+    ["Lamu House", "Lamu old town", "mid", 150, "Swahili-style rooms with plunge pools"],
+    ["Peponi Hotel", "Shela", "luxury", 300, "The classic hotel on Shela beach"],
+  ] },
+  naivasha: { stay: [
+    ["Camp Carnelley's", "Lake Naivasha", "budget", 40, "Bandas and camping by the lake"],
+    ["Lake Naivasha Country Club", "Lake Naivasha", "mid", 150, "Old lodge with lawns down to the lake"],
+  ] },
+  "cape town": {
+    fine: [["The Pot Luck Club", "Old Biscuit Mill, Woodstock", "Small plates with city views; book weeks ahead"], ["La Colombe", "Constantia", "Famous tasting menu; book well ahead"]],
+    stay: [
+      ["Once in Cape Town", "Gardens", "budget", 35, "Popular hostel on Kloof Street"],
+      ["Protea Hotel Fire & Ice", "Gardens", "mid", 110, "Fun hotel close to Kloof Street"],
+      ["One&Only Cape Town", "V&A Waterfront", "luxury", 650, "Island suites with Table Mountain views"],
+    ],
+  },
+  accra: { stay: [
+    ["Labadi Beach Hotel", "Labadi", "mid", 220, "Beachfront hotel with gardens"],
+    ["Villa Monticello", "Airport Residential", "luxury", 250, "Boutique hotel"],
+    ["Kempinski Hotel Gold Coast City", "Ministries", "luxury", 330, "Accra's grandest hotel"],
+  ] },
+  lagos: { stay: [
+    ["Radisson Blu Anchorage Hotel", "Victoria Island", "mid", 200, "Lagoon views"],
+    ["The George", "Ikoyi", "luxury", 260, "Boutique hotel in Ikoyi"],
+    ["Eko Hotel & Suites", "Victoria Island", "luxury", 280, "Big hotel by the ocean"],
+  ] },
+  kigali: { stay: [
+    ["Hotel des Mille Collines", "Kiyovu", "mid", 170, "The famous hotel, with a pool and views"],
+    ["Kigali Marriott Hotel", "Kiyovu", "luxury", 250, "Big pool, central"],
+    ["The Retreat by Heaven", "Kiyovu", "luxury", 350, "Small eco-luxury hotel"],
+  ] },
+  marrakech: {
+    fine: [["Al Fassia", "Gueliz", "Moroccan feast run by women; book ahead"], ["La Mamounia", "Medina edge", "Dress up for dinner at the palace hotel"]],
+    stay: [
+      ["Riad Yasmine", "Medina", "mid", 140, "The famous green-tiled pool"],
+      ["La Mamounia", "Medina edge", "luxury", 750, "Legendary palace hotel and gardens"],
+    ],
+  },
+  cairo: { stay: [
+    ["Steigenberger Hotel El Tahrir", "Downtown", "mid", 100, "Next to Tahrir Square and the old museum"],
+    ["Marriott Mena House", "Giza", "luxury", 250, "Pyramid views from the pool"],
+  ] },
+  dubai: {
+    fine: [["At.mosphere", "Burj Khalifa, level 122", "Dinner high above the city; dress up"], ["Al Mahara", "Burj Al Arab", "Seafood beside a giant aquarium"]],
+    stay: [
+      ["Rove Downtown", "Downtown", "mid", 120, "Good-value hotel near the Burj Khalifa"],
+      ["Atlantis The Palm", "Palm Jumeirah", "luxury", 500, "Waterpark and aquarium included"],
+    ],
+  },
+  "dar es salaam": { stay: [
+    ["Slipway Hotel", "Msasani", "mid", 120, "Ocean sunsets, shops and restaurants downstairs"],
+    ["Hyatt Regency Dar es Salaam, The Kilimanjaro", "Kivukoni", "luxury", 220, "Rooftop pool over the harbour"],
+  ] },
+  arusha: { stay: [
+    ["Kibo Palace Hotel", "Arusha centre", "mid", 130, "Central, good for safari starts"],
+    ["Gran Melia Arusha", "Arusha", "luxury", 250, "Views of Mount Meru"],
+    ["Arusha Coffee Lodge", "Burka coffee estate", "luxury", 350, "Plantation houses on a coffee farm"],
+  ] },
+  "addis ababa": { stay: [
+    ["Hyatt Regency Addis Ababa", "Meskel Square", "luxury", 230, "Central and modern"],
+    ["Sheraton Addis", "Addis Ababa", "luxury", 280, "Big gardens and pools"],
+  ] },
+  kampala: { stay: [
+    ["Speke Resort Munyonyo", "Munyonyo", "mid", 160, "On the shore of Lake Victoria"],
+    ["Kampala Serena Hotel", "City centre", "luxury", 250, "Garden hotel in the middle of town"],
+  ] },
+  "victoria falls": { stay: [
+    ["Shoestring Backpackers", "Victoria Falls town", "budget", 20, "Hostel with a pool bar"],
+    ["Ilala Lodge", "Victoria Falls town", "mid", 350, "Walk to the falls"],
+    ["The Victoria Falls Hotel", "Victoria Falls", "luxury", 450, "Historic hotel with views of the bridge"],
+  ] },
+  dakar: { stay: [
+    ["Radisson Blu Hotel Dakar Sea Plaza", "Corniche", "mid", 200, "Pool over the ocean"],
+    ["Terrou-Bi", "Corniche", "luxury", 250, "Beach, pool and casino on the Corniche"],
+  ] },
+  bujumbura: { stay: [["Hotel Club du Lac Tanganyika", "Lake shore", "mid", 120, "Pool and beach on the lake"]] },
+  kinshasa: { stay: [
+    ["Pullman Kinshasa Grand Hotel", "Gombe", "luxury", 250, "Pool and gardens in the centre"],
+    ["Fleuve Congo Hotel", "Gombe", "luxury", 300, "Rooms looking over the Congo River"],
+  ] },
+  johannesburg: { stay: [
+    ["Curiocity Hostel", "Maboneng", "budget", 25, "Hostel in the arts district"],
+    ["Radisson RED Hotel Rosebank", "Rosebank", "mid", 110, "Rooftop bar, close to the Gautrain"],
+    ["The Saxon", "Sandhurst", "luxury", 500, "Where Mandela finished his memoir"],
+  ] },
+  mauritius: { stay: [
+    ["Veranda Grand Baie", "Grand Baie", "mid", 180, "Walk to Grand Baie's restaurants"],
+    ["LUX* Grand Gaube", "Grand Gaube", "luxury", 400, "Two beaches and great food"],
+  ] },
+  seychelles: { stay: [
+    ["Coral Strand Hotel", "Beau Vallon, Mahé", "mid", 250, "On Beau Vallon beach"],
+    ["Constance Ephelia", "Mahé", "luxury", 600, "Huge resort between two beaches"],
+  ] },
+  istanbul: { stay: [
+    ["Sirkeci Mansion", "Sultanahmet", "mid", 150, "Walk to Hagia Sophia"],
+    ["Pera Palace Hotel", "Beyoğlu", "luxury", 300, "The grand old hotel of Istanbul"],
+  ] },
+  london: {
+    fine: [["Sketch", "Mayfair", "Afternoon tea or dinner in the pink room"]],
+    stay: [
+      ["Generator London", "King's Cross", "budget", 45, "Big, social hostel"],
+      ["The Hoxton, Shoreditch", "Shoreditch", "mid", 220, "Stylish rooms near Brick Lane"],
+      ["The Savoy", "Strand", "luxury", 750, "London's classic grand hotel"],
+    ],
+  },
+  paris: {
+    fine: [["Le Train Bleu", "Gare de Lyon", "Belle Époque dining room"]],
+    stay: [
+      ["Generator Paris", "10th arrondissement", "budget", 50, "Hostel with a rooftop bar"],
+      ["Hôtel des Grands Boulevards", "2nd arrondissement", "mid", 280, "Boutique hotel with a rooftop"],
+      ["Le Bristol Paris", "8th arrondissement", "luxury", 1500, "Palace hotel with a rooftop pool"],
+    ],
+  },
+};
+
+/** Food delivery apps that work in each country (apps come and go: check it works where you stay). */
+const DELIVERY: Record<string, string[]> = {
+  KE: ["Glovo"], NG: ["Chowdeck", "Glovo"], GH: ["Glovo", "Bolt Food"], ZA: ["Uber Eats", "Mr D"], EG: ["Talabat"], AE: ["Talabat", "Deliveroo"],
+  MA: ["Glovo"], UG: ["Glovo"], RW: ["Vuba Vuba"], ET: ["Deliver Addis"], CI: ["Glovo"], GB: ["Deliveroo", "Uber Eats", "Just Eat"],
+  FR: ["Uber Eats", "Deliveroo"], TR: ["Yemeksepeti", "Getir"],
+};
+export const deliveryApps = (country: string) => DELIVERY[country.toUpperCase()] ?? [];
+
+export interface FullGuide extends Guide { key: string; local: Spot[]; fancy: Spot[]; stays: StaySpot[] }
+
+export function guideFor(place: string): FullGuide | undefined {
+  const k0 = place.trim().toLowerCase();
+  const key = GUIDES[k0] ? k0 : ALIASES[k0];
+  const g = key ? GUIDES[key] : undefined;
+  if (!g || !key) return undefined;
+  const more = MORE[key] ?? {};
+  const local = g.eat.filter((x) => !FINE.has(x[0]));
+  return { ...g, key, local: local.length ? local : g.eat, fancy: [...g.eat.filter((x) => FINE.has(x[0])), ...(more.fine ?? [])], stays: more.stay ?? [] };
 }
 export const defaultTown = (country: string) => DEFAULT_TOWN[country.toUpperCase()];
 /** A Google Maps search for a place, so people can check it, its reviews and opening hours. */
 export const mapsLink = (name: string, area: string, country: string) =>
   `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([name, area, country].filter(Boolean).join(", "))}`;
+/** Short videos of a place on TikTok. */
+export const tiktokLink = (name: string, area: string) => `https://www.tiktok.com/search?q=${encodeURIComponent([name, area].filter(Boolean).join(" "))}`;
+/** Reviews of a place on Tripadvisor. */
+export const reviewsLink = (name: string, area: string) => `https://www.tripadvisor.com/Search?q=${encodeURIComponent([name, area].filter(Boolean).join(" "))}`;

@@ -4,6 +4,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Pressable, View } from "react-native";
 import { Icon } from "@/components/Icon";
 import { shareTrip } from "@/lib/shareTrip";
+import { saveTripPdf } from "@/lib/tripPdf";
+import { router } from "expo-router";
 import { EditTripSheet } from "@/components/trip/EditTripSheet";
 import { Poster } from "@/components/Poster";
 import { readyPct, tripPill } from "@/components/TripCard";
@@ -32,7 +34,9 @@ type Tab = "team" | "plan" | "page" | "travel" | "chat" | "ready" | "vote" | "po
 
 export default function TripScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { tripDocs, session, saveTrip } = useApp();
+  const { tripDocs, session, saveTrip, deleteTrip } = useApp();
+  const [sure, setSure] = useState(false);
+  const [pdfBusy, setPdfBusy] = useState(false);
   const trip = tripDocs.find((x) => x.id === id);
   const [tab, setTab] = useState<Tab>(() => { const x = tripDocs.find((d) => d.id === id); return x?.team ? "team" : x && tripPhase(x) === "past" ? "page" : "plan"; });
   const latest = useRef(tripDocs);
@@ -57,6 +61,7 @@ export default function TripScreen() {
   const ready = readyPct(trip);
   const occ = OCCASIONS.find((o) => o.id === trip.occasion);
   const props = { trip, me, canManage, update };
+  const btn = ({ pressed }: { pressed: boolean }) => ({ flex: 1, flexDirection: "row" as const, alignItems: "center" as const, justifyContent: "center" as const, gap: 7, borderRadius: 16, borderWidth: 1, borderColor: t.line, backgroundColor: t.surface, paddingVertical: 12, opacity: pressed ? 0.85 : 1 });
 
   return (
     <Screen header padBottom={60}>
@@ -68,17 +73,19 @@ export default function TripScreen() {
         <Stat value={`${ready}%`} label="ready to fly" />
         <Stat value={trip.pot.target ? `${Math.round((potRaised(trip) / trip.pot.target) * 100)}%` : "—"} label="pot filled" />
       </Row>
-      <Row gap={10}>
-      <Pressable accessibilityRole="button" onPress={() => { tap(); setEditing(true); }}
-        style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, borderRadius: 16, borderWidth: 1, borderColor: t.line, backgroundColor: t.surface, paddingVertical: 12, paddingHorizontal: 16, opacity: pressed ? 0.85 : 1 })}>
-        <Icon name="edit" color={t.ink} size={18} />
-        <Text style={{ ...FONT.bodySemi, fontSize: 15, color: t.ink }}>Edit details</Text>
-      </Pressable>
-      <Pressable accessibilityRole="button" onPress={async () => { tap(); const r = await shareTrip(trip); if (r === "copied") { setCopied(true); setTimeout(() => setCopied(false), 2500); } }}
-        style={({ pressed }) => ({ flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, borderRadius: 16, borderWidth: 1, borderColor: t.line, backgroundColor: t.surface, paddingVertical: 12, opacity: pressed ? 0.85 : 1 })}>
-        <Icon name="link" color={t.ink} size={18} />
-        <Text style={{ ...FONT.bodySemi, fontSize: 15, color: t.ink }}>{copied ? "Link copied" : trip.team ? "Share retreat" : "Share"}</Text>
-      </Pressable>
+      <Row gap={8}>
+        <Pressable accessibilityRole="button" onPress={() => { tap(); setEditing(true); }} style={btn}>
+          <Icon name="edit" color={t.ink} size={17} />
+          <Text style={{ ...FONT.bodySemi, fontSize: 14.5, color: t.ink }}>Edit</Text>
+        </Pressable>
+        <Pressable accessibilityRole="button" onPress={async () => { tap(); const r = await shareTrip(trip); if (r === "copied") { setCopied(true); setTimeout(() => setCopied(false), 2500); } }} style={btn}>
+          <Icon name="link" color={t.ink} size={17} />
+          <Text style={{ ...FONT.bodySemi, fontSize: 14.5, color: t.ink }}>{copied ? "Copied" : "Share"}</Text>
+        </Pressable>
+        <Pressable accessibilityRole="button" accessibilityLabel="Save the trip as a PDF" disabled={pdfBusy} onPress={async () => { tap(); setPdfBusy(true); try { await saveTripPdf(trip); } finally { setPdfBusy(false); } }} style={btn}>
+          <Text style={{ fontSize: 15 }}>📄</Text>
+          <Text style={{ ...FONT.bodySemi, fontSize: 14.5, color: t.ink }}>{pdfBusy ? "Making…" : "PDF"}</Text>
+        </Pressable>
       </Row>
       <EditTripSheet key={editing ? "open" : "closed"} trip={trip} open={editing} onClose={() => setEditing(false)} update={update} />
       <View style={{ marginRight: -18 }}><Segments items={trip.team ? [["team", "🏢 Team"], ...TABS] as [Tab, string][] : TABS} value={tab} onChange={setTab} /></View>
@@ -93,6 +100,15 @@ export default function TripScreen() {
       {tab === "split" && <SplitTab {...props} />}
       {tab === "safety" && <SafetyPanel trip={trip} update={update} me={me.id} />}
       {tab === "crew" && <CrewTab {...props} />}
+      {canManage && (
+        <Pressable accessibilityRole="button" onPress={async () => {
+          tap();
+          if (!sure) { setSure(true); setTimeout(() => setSure(false), 4000); return; }
+          await deleteTrip(trip.id); if (router.canGoBack()) router.back(); else router.replace("/");
+        }} style={{ marginTop: 18, borderRadius: 14, borderWidth: 1, borderColor: t.stop, paddingVertical: 13, alignItems: "center" }}>
+          <Text style={{ ...FONT.bodySemi, fontSize: 15, color: t.stop }}>{sure ? "Tap again to delete this trip for good" : "🗑️ Delete this trip"}</Text>
+        </Pressable>
+      )}
     </Screen>
   );
 }

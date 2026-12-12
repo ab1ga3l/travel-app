@@ -89,6 +89,9 @@ function Root() {
           <Stack.Screen name="events" options={{ headerShown: true, title: "Events" }} />
           <Stack.Screen name="community" options={{ headerShown: true, title: "Community" }} />
           <Stack.Screen name="move" options={{ headerShown: true, title: "Move abroad" }} />
+          <Stack.Screen name="visa" options={{ headerShown: true, title: "Visa checker" }} />
+          <Stack.Screen name="recap" options={{ headerShown: false, presentation: "fullScreenModal", animation: "fade" }} />
+          <Stack.Screen name="trips" />
         </Stack.Protected>
         {/* Shared trip links open for anyone at any stage. Keep this last: when the stage changes,
             the app opens the first screen it may show, and that must be the stage's own screen. */}

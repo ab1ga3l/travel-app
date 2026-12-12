@@ -24,7 +24,7 @@ export interface AiPlan {
   budget_per_person: number;
   friends: string[];
   summary: string;
-  days: { day: number; items: { time: string; title: string; kind: ItemKind; note: string; cost: number }[] }[];
+  days: { day: number; items: { time: string; title: string; kind: ItemKind; note: string; cost: number; alt_title?: string; alt_note?: string; alt_cost?: number }[] }[];
   budget: { label: string; amount: number }[];
   tips: string[];
   packing: string[];
@@ -86,6 +86,7 @@ export function tripFromPlan(plan: AiPlan, profile: Profile, ownerUserId?: strin
   let n = 0;
   const items: PlanItem[] = plan.days.flatMap((d) => d.items.map((i) => ({
     id: `${trip.id.slice(0, 8)}-${n++}`, day: Math.max(1, d.day), time: i.time || undefined, title: i.title, kind: i.kind, note: i.note || undefined, cost: i.cost > 0 ? Math.round(i.cost) : undefined,
+    alt: i.alt_title?.trim() ? { title: i.alt_title.trim(), note: i.alt_note?.trim() || undefined, cost: i.alt_cost && i.alt_cost > 0 ? Math.round(i.alt_cost) : undefined } : undefined,
   })));
   const brief: TripBrief = { summary: plan.summary, budget: plan.budget.map((b) => ({ label: b.label, amount: Math.round(b.amount) })), tips: plan.tips, packing: plan.packing, by: "aviora" };
   return { ...trip, items: items.length ? items : trip.items, brief };

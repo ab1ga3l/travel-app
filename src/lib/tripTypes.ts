@@ -21,7 +21,8 @@ export interface Member {
 }
 
 export type ItemKind = "activity" | "stay" | "flight" | "transport" | "food" | "event" | "note";
-export interface PlanItem { id: string; day: number; time?: string; title: string; kind: ItemKind; note?: string; gemId?: string; cost?: number }
+/** cost is per person, in the trip currency. alt is a second choice, e.g. a fancier (or more local) dinner. */
+export interface PlanItem { id: string; day: number; time?: string; title: string; kind: ItemKind; note?: string; gemId?: string; cost?: number; alt?: { title: string; note?: string; cost?: number } }
 
 export interface Contribution { id: string; memberId: string; amount: number; method: string; ref?: string; status: "pending" | "confirmed"; at: string }
 export interface Spend { id: string; label: string; amount: number; category: string; byMemberId: string; at: string }
@@ -82,6 +83,12 @@ export interface TripDoc {
   team?: TeamInfo;
   announcements?: Announcement[];
   stays?: Stay[];
+  /** How they like to eat: local spots, a mix, or nice restaurants. */
+  eat?: "local" | "mix" | "treat";
+  /** How many people are going, from Plan a trip (members can join later). */
+  people?: number;
+  /** Who the budget is for: each person (default) or the whole group. */
+  budgetFor?: "each" | "group";
   createdAt: string;
   updatedAt: string;
 }

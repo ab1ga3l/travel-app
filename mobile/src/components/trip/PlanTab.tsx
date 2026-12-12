@@ -5,16 +5,17 @@ import { gemsFor } from "@/shared/gems";
 import { tripDays } from "@/shared/tripBuild";
 import type { ItemKind, PlanItem } from "@/shared/tripTypes";
 import { nameOf } from "@/shared/world";
+import { AltChoice, isSpot, SpotLinks, StaysCard, spotArea, spotName } from "./PlanBits";
 import { mapsLink } from "@/shared/places";
+import { defaultTown } from "@/shared/places";
+import { headcountOf } from "@/shared/budget";
 import { FONT, useTheme } from "@/theme";
 import { MONO } from "@/components/BoardingPass";
 import { type TabProps, uid } from "./shared";
 
 const KINDS: [ItemKind, string][] = [["activity", "🎟️"], ["food", "🍲"], ["stay", "🛏️"], ["flight", "✈️"], ["transport", "🚌"], ["event", "🎉"], ["note", "📝"]];
 const icon = (k: ItemKind) => KINDS.find(([x]) => x === k)?.[1] ?? "•";
-/** "Dinner: Lukmaan Restaurant" → "Lukmaan Restaurant"; the area is the first part of the note. */
-export const spotLink = (i: PlanItem, country: string) =>
-  mapsLink(i.title.replace(/^(Breakfast|Lunch|Dinner|Shop|Night out|Night|Sundowner|Visit|See|Do):\s*/i, ""), (i.note ?? "").split(" · ")[0].slice(0, 40), nameOf(country));
+export const spotLink = (i: Pick<PlanItem, "title" | "note">, country: string) => mapsLink(spotName(i.title), spotArea(i.note), nameOf(country));
 
 export function PlanTab({ trip, update }: TabProps) {
   const t = useTheme();
@@ -24,6 +25,10 @@ export function PlanTab({ trip, update }: TabProps) {
   const gems = gemsFor(trip.country).filter((g) => !trip.items.some((i) => i.gemId === g.id));
   const add = (item: Omit<PlanItem, "id">) => update((x) => ({ ...x, items: [...x.items, { ...item, id: uid() }] }));
   const remove = (id: string) => update((x) => ({ ...x, items: x.items.filter((i) => i.id !== id) }));
+  // Switch a dinner to its second choice (the first becomes the second)
+  const swap = (id: string) => { tap(); update((x) => ({ ...x, items: x.items.map((i) => i.id === id && i.alt ? { ...i, title: `${i.title.startsWith("Dinner: ") ? "Dinner: " : ""}${i.alt.title}`, note: i.alt.note, cost: i.alt.cost, alt: { title: spotName(i.title), note: i.note, cost: i.cost } } : i) })); };
+  const bookStay = (sid: string) => { tap(); update((x) => ({ ...x, stays: (x.stays ?? []).map((st) => st.id === sid ? { ...st, status: "booked" as const } : st) })); };
+  const place = trip.places?.[0] ?? (defaultTown(trip.country) ?? nameOf(trip.country)).replace(/\b\w/g, (c: string) => c.toUpperCase());
   const move = (id: string, day: number) => update((x) => ({ ...x, items: x.items.map((i) => (i.id === id ? { ...i, day: Math.max(1, day) } : i)) }));
   const route = (list: PlanItem[]) => {
     const stops = list.filter((i) => i.kind !== "note").map((i) => `${i.title}, ${nameOf(trip.country)}`);
@@ -56,6 +61,7 @@ export function PlanTab({ trip, update }: TabProps) {
           {b.packing.length > 0 && <View style={{ gap: 6 }}><Label>Pack</Label><Row gap={6} wrap>{b.packing.map((x) => <Badge key={x} label={`🎒 ${x}`} />)}</Row></View>}
         </Card>
       )}
+      {trip.items.length > 0 && <StaysCard stays={trip.stays ?? []} currency={trip.currency} country={trip.country} place={place} people={headcountOf(trip)} start={trip.start} end={trip.end} days={days} onBook={bookStay} />}
       {Array.from({ length: days }, (_, k) => k + 1).map((d) => {
         const list = trip.items.filter((i) => i.day === d).sort((a, b) => (a.time ?? "99").localeCompare(b.time ?? "99"));
         const date = trip.start ? new Date(Date.parse(trip.start + "T12:00:00") + (d - 1) * 864e5) : null;
@@ -93,11 +99,8 @@ export function PlanTab({ trip, update }: TabProps) {
                     </View>
                     {i.cost ? <Text style={{ fontFamily: MONO, fontSize: 11.5, color: t.muted }}>{trip.currency} {i.cost.toLocaleString()}</Text> : null}
                   </View>
-                  {i.kind !== "note" && i.kind !== "flight" && !/ask your host|ask locals/i.test(i.title) && (
-                    <Pressable accessibilityRole="link" onPress={() => { tap(); Linking.openURL(spotLink(i, trip.country)); }} style={{ alignSelf: "flex-start", borderRadius: 999, borderWidth: 1, borderColor: t.line, paddingHorizontal: 10, paddingVertical: 4 }}>
-                      <Text style={{ ...FONT.bodySemi, fontSize: 12, color: t.ink }}>📍 Map</Text>
-                    </Pressable>
-                  )}
+                  {isSpot(i.title, i.kind) && <SpotLinks title={i.title} note={i.note} country={trip.country} />}
+                  {i.alt && <AltChoice alt={i.alt} currency={trip.currency} fancy={(i.alt.cost ?? 0) > (i.cost ?? 0)} onSwap={() => swap(i.id)} country={trip.country} />}
                   {open === i.id && (
                     <Row gap={8} wrap>
                       <Chip label="← Earlier day" onPress={() => { tap(); move(i.id, d - 1); }} />

@@ -16,17 +16,9 @@ export default function AppTabs() {
         <NativeTabs.Trigger.Label>Explore</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon sf="safari" md="explore" />
       </NativeTabs.Trigger>
-      <NativeTabs.Trigger name="trips">
-        <NativeTabs.Trigger.Label>Trips</NativeTabs.Trigger.Label>
-        <NativeTabs.Trigger.Icon sf={{ default: "suitcase", selected: "suitcase.fill" }} md="luggage" />
-      </NativeTabs.Trigger>
       <NativeTabs.Trigger name="map">
         <NativeTabs.Trigger.Label>My map</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon sf={{ default: "map", selected: "map.fill" }} md="map" />
-      </NativeTabs.Trigger>
-      <NativeTabs.Trigger name="visa">
-        <NativeTabs.Trigger.Label>Visa</NativeTabs.Trigger.Label>
-        <NativeTabs.Trigger.Icon sf={{ default: "person.text.rectangle", selected: "person.text.rectangle.fill" }} md="badge" />
       </NativeTabs.Trigger>
     </NativeTabs>
   );

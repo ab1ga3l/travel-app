@@ -4,12 +4,16 @@ import * as Clipboard from "expo-clipboard";
 import { Platform, Share } from "react-native";
 import type { PlanItem, TripDoc } from "@/shared/tripTypes";
 import { nameOf } from "@/shared/world";
+import { headcountOf } from "@/shared/budget";
 import { LIVE_SITE } from "./supabase";
 
 export interface SharedTrip {
   v: 1; n: string; c: string; p?: string[]; s?: string; e?: string; d?: number; m?: number; k: string;
   t?: { company: string; purpose?: string; people: number };
-  i: [number, string, string, PlanItem["kind"], string][]; // day, time, title, kind, note
+  i: [number, string, string, PlanItem["kind"], string, number?, [string, string, number?]?][]; // day, time, title, kind, note, cost, second choice
+  cur?: string; pp?: number; // currency, people
+  o?: [string, string, number, string, string][]; // stay options: name, area, price a night, check in, check out
+  bl?: [string, number][]; // budget per person, part by part
   f: [string, string, string, string][]; // from, to, departs, flight number
   st: [string, string, string, string][]; // name, area, check in, check out
   a: string[]; // latest announcements
@@ -43,11 +47,19 @@ export function packTrip(trip: TripDoc): SharedTrip {
   return {
     v: 1, n: trip.name, c: trip.country, p: trip.places, s: trip.start, e: trip.end, d: trip.days, m: trip.month, k: trip.code,
     t: trip.team ? { company: trip.team.company, purpose: trip.team.purpose, people: trip.members.filter((m) => m.status !== "declined").length } : undefined,
-    i: [...trip.items].sort((a, b) => a.day - b.day || (a.time ?? "99").localeCompare(b.time ?? "99")).slice(0, 80).map((x) => [x.day, x.time ?? "", x.title.slice(0, 90), x.kind, cut(x.note ?? "", 84)]),
+    i: [...trip.items].sort((a, b) => a.day - b.day || (a.time ?? "99").localeCompare(b.time ?? "99")).slice(0, 80).map((x) => {
+      const row: SharedTrip["i"][number] = [x.day, x.time ?? "", x.title.slice(0, 90), x.kind, cut(x.note ?? "", 84)];
+      if (x.cost || x.alt) row.push(x.cost ?? 0);
+      if (x.alt) row.push([x.alt.title.slice(0, 60), cut(x.alt.note ?? "", 60), x.alt.cost]);
+      return row;
+    }),
+    cur: trip.currency, pp: headcountOf(trip),
+    o: (trip.stays ?? []).filter((x) => x.status === "option").slice(0, 4).map((x) => [x.name.slice(0, 60), cut(x.area ?? "", 70), x.pricePerNight ?? 0, x.checkIn ?? "", x.checkOut ?? ""]),
+    bl: trip.brief?.budget?.slice(0, 6).map((x) => [x.label.slice(0, 70), x.amount]),
     f: (trip.flights ?? []).slice(0, 6).map((x) => [x.from, x.to, x.departs ?? "", x.number ?? ""]),
     st: (trip.stays ?? []).filter((x) => x.status === "booked").slice(0, 4).map((x) => [x.name.slice(0, 60), x.area ?? "", x.checkIn ?? "", x.checkOut ?? ""]),
     a: (trip.announcements ?? []).slice(0, 3).map((x) => x.text.slice(0, 200)),
-    b: trip.brief?.summary?.slice(0, 280),
+    b: trip.brief?.summary?.slice(0, 400),
   };
 }
 export function unpackTrip(d: string): SharedTrip | null {

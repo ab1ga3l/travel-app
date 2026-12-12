@@ -19,7 +19,7 @@ export default function TabsLayout() {
     loop.start();
     return () => loop.stop();
   }, [pulse]);
-  const size = 58;
+  const size = 50;
   return (
     <View style={{ flex: 1 }}>
       <AppTabs />
@@ -32,7 +32,7 @@ export default function TabsLayout() {
           shadowColor: "#000", shadowOpacity: 0.35, shadowRadius: 14, shadowOffset: { width: 0, height: 6 }, elevation: 8,
           transform: [{ scale: pressed ? 0.95 : 1 }],
         })}>
-        <AvioraMark size={28} color={t.onBrand} animated />
+        <AvioraMark size={24} color={t.onBrand} animated />
       </Pressable>
     </View>
   );
