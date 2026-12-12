@@ -22,9 +22,18 @@ const toB64 = (s: string) => {
   for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
   return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 };
-const fromB64 = (s: string) => {
-  const bin = atob(s.replace(/-/g, "+").replace(/_/g, "/"));
-  return new TextDecoder().decode(Uint8Array.from(bin, (c) => c.charCodeAt(0)));
+const fromB64 = (raw: string) => {
+  // Tolerate what chat apps do to links: %-encoding, spaces, and stray punctuation at the end.
+  let s = raw;
+  try { s = decodeURIComponent(s); } catch { /* already decoded */ }
+  s = s.replace(/[^A-Za-z0-9\-_+/]/g, "").replace(/-/g, "+").replace(/_/g, "/");
+  // iPhone Safari needs the "=" padding that we leave out of the link to keep it short.
+  if (s.length % 4 === 1) s = s.slice(0, -1);
+  while (s.length % 4) s += "=";
+  const bin = atob(s);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return new TextDecoder().decode(bytes);
 };
 
 export function packTrip(trip: TripDoc): SharedTrip {
