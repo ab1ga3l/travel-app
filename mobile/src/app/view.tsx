@@ -20,9 +20,17 @@ export default function SharedView() {
   if (!s) {
     return (
       <Screen header>
-        <Text style={{ ...FONT.displayBold, fontSize: 26, color: t.ink }}>This link doesn&apos;t open a trip</Text>
-        <Muted>It may have been cut off when it was copied. Ask your friend to share it again.</Muted>
-        <Pressable onPress={() => router.replace("/")}><Text style={{ ...FONT.bodySemi, color: t.brandText }}>Open {APP.name}</Text></Pressable>
+        <View style={{ alignItems: "center", gap: 14, paddingTop: 30 }}>
+          <View style={{ width: 150, height: 150, borderRadius: 75, borderWidth: 3, borderStyle: "dashed", borderColor: t.brandText, alignItems: "center", justifyContent: "center", transform: [{ rotate: "-8deg" }] }}>
+            <Text style={{ fontSize: 40 }}>✈️</Text>
+            <Text style={{ ...FONT.bodyBold, fontSize: 13, letterSpacing: 1.5, color: t.brandText }}>FLIGHT MISSED</Text>
+          </View>
+          <Text style={{ ...FONT.displayBold, fontSize: 24, color: t.ink, textAlign: "center" }}>We couldn&apos;t open this trip</Text>
+          <Muted style={{ textAlign: "center", maxWidth: 320 }}>Part of the link was probably cut off when it was copied. Ask your friend to tap Share on the trip and send it again.</Muted>
+          <Pressable onPress={() => router.replace("/")} style={{ backgroundColor: t.brand, borderRadius: 16, paddingVertical: 14, paddingHorizontal: 28, marginTop: 6 }}>
+            <Text style={{ ...FONT.bodySemi, fontSize: 16, color: "#fff" }}>Plan your own trip</Text>
+          </Pressable>
+        </View>
       </Screen>
     );
   }

@@ -29,14 +29,14 @@ function useFlap(text: string, delay: number) {
   return shown;
 }
 
-function Tiles({ text, delay, width }: { text: string; delay: number; width: number }) {
+export function Tiles({ text, delay, width, scale = 1 }: { text: string; delay: number; width: number; scale?: number }) {
   const shown = useFlap(text.padEnd(width).slice(0, width), delay);
   return (
-    <View style={{ flexDirection: "row", gap: 2 }}>
+    <View style={{ flexDirection: "row", gap: 2 * scale }}>
       {shown.split("").map((ch, i) => (
-        <View key={i} style={{ width: 15, height: 22, borderRadius: 3, backgroundColor: "#1b1b1f", alignItems: "center", justifyContent: "center", overflow: "hidden" }}>
-          <Text style={{ fontFamily: MONO, fontSize: 13, fontWeight: "700", color: "#f2efe8" }}>{ch}</Text>
-          <View style={{ position: "absolute", left: 0, right: 0, top: 10.5, height: 1, backgroundColor: "rgba(0,0,0,0.65)" }} />
+        <View key={i} style={{ width: 15 * scale, height: 22 * scale, borderRadius: 3 * scale, backgroundColor: "#1b1b1f", alignItems: "center", justifyContent: "center", overflow: "hidden" }}>
+          <Text style={{ fontFamily: MONO, fontSize: 13 * scale, fontWeight: "700", color: "#f2efe8" }}>{ch}</Text>
+          <View style={{ position: "absolute", left: 0, right: 0, top: 10.5 * scale, height: 1, backgroundColor: "rgba(0,0,0,0.65)" }} />
         </View>
       ))}
     </View>

@@ -9,6 +9,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Icon, type IconName } from "@/components/Icon";
 import { tap } from "@/components/ui";
 import { useApp } from "@/lib/store";
+import { WelcomeHero } from "@/components/WelcomeHero";
 import { cloudEnabled, sb } from "@/lib/supabase";
 import { APP } from "@/shared/site";
 import { FONT, useTheme, withAlpha } from "@/theme";
@@ -95,17 +96,13 @@ export default function Auth() {
   // Accounts aren't switched on yet: one honest button, no sign-in options that can't work.
   if (!cloudEnabled) {
     return (
-      <View style={{ flex: 1, backgroundColor: t.bg, paddingHorizontal: 24, paddingTop: insets.top + 60, paddingBottom: insets.bottom + 24 }}>
-        {Logo}
-        <View style={{ marginTop: 28, alignItems: "center", gap: 8 }}>
-          <Text style={{ ...FONT.bodyBold, fontSize: 30, color: t.ink, letterSpacing: -0.5, textAlign: "center" }}>Welcome to {APP.name}</Text>
-          <Text style={{ ...FONT.body, fontSize: 16, lineHeight: 22, color: t.muted, textAlign: "center", maxWidth: 320 }}>Plan trips, check visas for your passport and keep a map of everywhere you&apos;ve been.</Text>
-        </View>
-        <View style={{ flex: 1 }} />
+      <ScrollView style={{ flex: 1, backgroundColor: t.bg }} contentContainerStyle={{ flexGrow: 1, paddingHorizontal: 18, paddingTop: insets.top + 16, paddingBottom: insets.bottom + 24 }}>
+        <WelcomeHero />
+        <View style={{ flex: 1, minHeight: 24 }} />
         <PrimaryButton label="Get started" onPress={continueAsGuest} />
         <Text style={{ ...FONT.body, fontSize: 13, lineHeight: 19, color: t.muted, textAlign: "center", marginTop: 14 }}>Sign-in with Google and email opens soon. Until then, everything you add is saved on this phone.</Text>
         <Text style={{ ...FONT.body, fontSize: 12, color: t.muted, textAlign: "center", marginTop: 10 }}>By continuing you agree to our Terms and Privacy Policy.</Text>
-      </View>
+      </ScrollView>
     );
   }
 
@@ -117,13 +114,12 @@ export default function Auth() {
             <Icon name="back" color={t.ink} />
           </Pressable>
         )}
-        {Logo}
+        {sent ? Logo : <WelcomeHero />}
 
         {!sent ? (
           <View style={{ marginTop: 28, gap: 18 }}>
             <View style={{ alignItems: "center", gap: 6 }}>
-              <Text style={{ ...FONT.bodyBold, fontSize: 30, color: t.ink, letterSpacing: -0.5 }}>Welcome to {APP.name}</Text>
-              <Text style={{ ...FONT.body, fontSize: 16, color: t.muted }}>Sign in or create your account</Text>
+              <Text style={{ ...FONT.bodyBold, fontSize: 22, color: t.ink, letterSpacing: -0.3 }}>Sign in or create your account</Text>
             </View>
 
             {/* Social sign-in first: fastest, no codes */}
