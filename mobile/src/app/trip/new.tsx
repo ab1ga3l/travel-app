@@ -14,8 +14,8 @@ import { Chip, Field, Label, Muted, Row, Screen, tap } from "@/components/ui";
 import { useApp } from "@/lib/store";
 import { API_URL, apiReady, authHeaders } from "@/lib/supabase";
 import { currencyFor } from "@/shared/money";
-import { APP, fromPicks, VIBE_PICKS } from "@/shared/site";
-import { buildTrip, type TripAnswers } from "@/shared/tripBuild";
+import { APP, fromPicks, OCCASIONS, type Occasion, VIBE_PICKS } from "@/shared/site";
+import { buildTrip, occasionWord, type TripAnswers } from "@/shared/tripBuild";
 import { tripFromPlan, tripFromText, type AiPlan } from "@/shared/tripText";
 import type { TripBrief, TripDoc } from "@/shared/tripTypes";
 import { nameOf } from "@/shared/world";
@@ -48,6 +48,7 @@ export default function NewTrip() {
   const [custom, setCustom] = useState(profile?.customVibe ?? "");
   const [budget, setBudget] = useState("");
   const [how, setHow] = useState<"aviora" | "myself">("aviora");
+  const [occasion, setOccasion] = useState<Occasion>("none");
   const [describe, setDescribe] = useState(false);
   const [text, setText] = useState(q.name ? `A trip for ${q.name}${q.country ? ` to ${nameOf(q.country)}` : ""}${q.month ? ` in ${MONTHS[Number(q.month) - 1]}` : ""}. ` : "");
   const [busy, setBusy] = useState(false);
@@ -80,19 +81,29 @@ export default function NewTrip() {
     if (!country) { setMsg("Pick where you're going first."); return; }
     setBusy(true); setMsg(""); setLimitMsg(""); tap();
     const answers: TripAnswers = {
-      name: place.trim() ? places.join(" & ") : undefined, country, places, vibes: picks.length ? fromPicks(picks).vibes : profile.vibes, occasion: "none", company: who, people: headcount,
+      name: occasion !== "none"
+        ? `${occasionWord(occasion)} in ${places.length ? places.join(" & ") : nameOf(country)}`
+        : place.trim() ? places.join(" & ") : undefined,
+      country, places, occasion, vibes: picks.length ? fromPicks(picks).vibes : profile.vibes, company: who, people: headcount,
       start, end: start ? addDays(start, n - 1) : undefined, days: n, budgetPerPerson: Number(budget) || 0, currency, customVibe: other ? custom : undefined,
     };
     let trip: TripDoc | null = null;
     if (how === "aviora") {
-      const sentence = `A ${n}-day trip to ${places.length ? `${places.join(" and ")}, ` : ""}${nameOf(country)}${places.length ? ` (only these places)` : ""}${start ? ` starting ${start}` : ""}, ${who === "solo" ? "solo" : `${headcount} people (${who})`}.${vibeWords.length ? ` Vibe: ${vibeWords.join(", ")}.` : ""}${Number(budget) ? ` Budget about ${currency} ${Number(budget).toLocaleString()} each.` : ""}`;
+      const sentence = `A ${n}-day trip to ${places.length ? `${places.join(" and ")}, ` : ""}${nameOf(country)}${places.length ? ` (only these places)` : ""}${start ? ` starting ${start}` : ""}, ${who === "solo" ? "solo" : `${headcount} people (${who})`}.${occasion !== "none" ? ` It's for a ${OCCASIONS.find((o) => o.id === occasion)?.label.toLowerCase()}: plan something special for it.` : ""}${vibeWords.length ? ` Vibe: ${vibeWords.join(", ")}.` : ""}${Number(budget) ? ` Budget about ${currency} ${Number(budget).toLocaleString()} each.` : ""}`;
       trip = await askAviora(sentence);
-      if (trip) trip = { ...trip, start: answers.start ?? trip.start, end: answers.end ?? trip.end, days: n, company: who, customVibe: answers.customVibe, places: answers.places?.length ? answers.places : trip.places };
+      if (trip) trip = { ...trip, name: answers.name ?? trip.name, occasion, start: answers.start ?? trip.start, end: answers.end ?? trip.end, days: n, company: who, customVibe: answers.customVibe, places: answers.places?.length ? answers.places : trip.places };
       if (!trip) {
         // Aviora isn't reachable: a starter plan from our own guides, clearly labelled.
         const base = buildTrip(answers, profile, session?.user.id);
         const brief: TripBrief = { summary: `A ${n}-day starter plan for ${nameOf(country)} built from our guides. Change anything; ${APP.assistant} can fill in more when she's online.`, budget: answers.budgetPerPerson ? [{ label: "Your budget", amount: answers.budgetPerPerson }] : [], tips: [], packing: [], by: "quick" };
-        trip = { ...base, brief };
+        // The moment the trip is for, on the second evening (or the only one)
+        const SPECIAL: Partial<Record<Occasion, string>> = {
+          birthday: "🎂 Birthday dinner somewhere special", honeymoon: "💍 Sunset dinner for two", proposal: "💐 The proposal: book a private sunset spot",
+          anniversary: "🥂 Anniversary dinner", wedding: "👰🏾 The wedding", bachelor: "🎊 The big night out", graduation: "🎓 Celebration dinner",
+        };
+        const special = SPECIAL[occasion];
+        const items = special ? [...base.items, { id: `${base.id}-occ`, day: Math.min(2, n), time: "20:00", title: special, kind: "event" as const }] : base.items;
+        trip = { ...base, items, brief };
       }
     } else {
       trip = { ...buildTrip(answers, profile, session?.user.id), items: [] };
@@ -159,7 +170,6 @@ export default function NewTrip() {
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
       <Screen header padBottom={60}>
-        <Text style={{ ...FONT.displayBold, fontSize: 30, color: t.ink }}>Plan a trip</Text>
 
         {section("Where to?", <>
           <CountryPicker cities value={country} city={place || undefined} onChange={(c, cityName) => { setCountry(c); if (cityName) setPlace(cityName); }} placeholder="Country or city" />
@@ -177,6 +187,10 @@ export default function NewTrip() {
           <Row gap={8} wrap>{WHO.map(([k, l]) => <Chip key={k} label={l} on={who === k} onPress={() => setWho(k)} />)}</Row>
           {(who === "friends" || who === "family") && <View style={{ width: 160 }}><Field label="How many people, you included?" value={people} onChangeText={(v) => setPeople(v.replace(/\D/g, "").slice(0, 3))} keyboardType="number-pad" /></View>}
         </>)}
+
+        {section("Is it for an occasion?", <Row gap={8} wrap>
+          {OCCASIONS.map((o) => <Chip key={o.id} label={`${o.emoji} ${o.id === "none" ? "No, just because" : o.label}`} on={occasion === o.id} onPress={() => setOccasion(o.id)} />)}
+        </Row>)}
 
         {section("What's the vibe for this trip?", <>
           <Row gap={8} wrap>

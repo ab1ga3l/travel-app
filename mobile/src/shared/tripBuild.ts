@@ -124,6 +124,6 @@ function placeItems(country: string, vibes: Vibe[], days: number, places: string
   return out.filter((x) => x.day <= days);
 }
 
-function occasionWord(o: Occasion) {
+export function occasionWord(o: Occasion) {
   return ({ birthday: "Birthday", honeymoon: "Honeymoon", proposal: "Proposal trip", wedding: "Wedding", anniversary: "Anniversary", bachelor: "Last fling", graduation: "Grad trip", festival: "Festival trip", sport: "Match trip", work: "Workation", none: "" } as Record<string, string>)[o] ?? "";
 }
