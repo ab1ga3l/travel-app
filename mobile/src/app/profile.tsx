@@ -15,6 +15,7 @@ import { useApp } from "@/lib/store";
 import { API_URL, apiReady, authHeaders, cloudEnabled, LIVE_SITE, sb } from "@/lib/supabase";
 import { allowNudges, clearNudges, nudgesSupported } from "@/lib/nudges";
 import { LANG_NAME, NUDGE_LANGS, nudgeLang } from "@/lib/nudgeCopy";
+import { HOLIDAY_NAME, HOLIDAYS, holidaysFor } from "@/lib/holidays";
 import { travelStreak } from "@/shared/badges";
 import { currencyOf } from "@/shared/geo";
 import { APP, ASSISTANT_STYLES, VIBE_PICKS, fromPicks, picksFrom } from "@/shared/site";
@@ -153,6 +154,15 @@ export default function Profile() {
               <Row gap={6} wrap>
                 <Chip label="Automatic" on={!profile.nudgeLang || profile.nudgeLang === "local"} onPress={() => saveProfile({ ...profile, nudgeLang: "local" })} />
                 {NUDGE_LANGS.map((l) => <Chip key={l} label={LANG_NAME[l]} on={profile.nudgeLang === l} onPress={() => saveProfile({ ...profile, nudgeLang: l })} />)}
+              </Row>
+              <Muted style={{ fontSize: 13, paddingTop: 6 }}>Holidays you celebrate. You get a nudge about two weeks before each one.{profile.holidays ? "" : holidaysFor(profile.home ?? profile.passport).length ? ` Picked for ${nameOf(profile.home ?? profile.passport)}; tap to change.` : " Tap any you celebrate."}</Muted>
+              <Row gap={6} wrap>
+                {HOLIDAYS.map((h) => {
+                  const mine = holidaysFor(profile.home ?? profile.passport, profile.holidays);
+                  const on = mine.includes(h.id);
+                  return <Chip key={h.id} label={`${h.emoji} ${HOLIDAY_NAME.en[h.id]}`} on={on} onPress={() => saveProfile({ ...profile, holidays: on ? mine.filter((x) => x !== h.id) : [...mine, h.id] })} />;
+                })}
+                {profile.holidays ? <Chip label="Reset to my country" onPress={() => saveProfile({ ...profile, holidays: undefined })} /> : null}
               </Row>
             </View>
           ) : null}

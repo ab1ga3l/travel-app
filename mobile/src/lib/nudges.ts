@@ -12,6 +12,7 @@ import { phrasesFor } from "@/shared/phrases";
 import countries from "i18n-iso-countries";
 import { COPY, type Copy, type Ctx, type NudgeLang, helloFor, nudgeLang } from "./nudgeCopy";
 import { HANT_NAMES } from "./countryNamesHant";
+import { HOLIDAY_LINE, HOLIDAY_NAME, HOLIDAYS, holidaysFor } from "./holidays";
 
 // Country names in each nudge language ("Kenya" is "肯尼亚" in Chinese and "كينيا" in Arabic).
 countries.registerLocale(require("i18n-iso-countries/langs/zh.json"));
@@ -80,8 +81,8 @@ export async function clearNudges() {
 
 type Nudge = { id: string; at: Date; title: string; body: string; url: string; kind: Kind };
 /** When two nudges fall on one day, only the most important one goes out. */
-type Kind = "weekly" | "monthly" | "yearly" | "trip";
-const RANK: Record<Kind, number> = { weekly: 0, monthly: 1, yearly: 2, trip: 3 };
+type Kind = "weekly" | "monthly" | "yearly" | "holiday" | "trip";
+const RANK: Record<Kind, number> = { weekly: 0, monthly: 1, yearly: 2, holiday: 3, trip: 4 };
 
 /** A day from now at a set local hour. */
 function dayAt(daysFromNow: number, hour: number, minute = 0) {
@@ -168,6 +169,21 @@ export function planNudges(profile: Profile, trips: TripDoc[]): Nudge[] {
   if (e <= now) { const n = easter(now.getFullYear() + 1); e = new Date(n.getFullYear(), n.getMonth(), n.getDate() - 14, 10); }
   add("year-easter", e, copy.yearly.easter(ctx(e)), "/trip/new", "yearly");
 
+  // Holidays from every faith and region: Eid, Diwali, Lunar New Year, Vesak, Hanukkah and the rest,
+  // the ones they picked or the ones widely kept where they live, about two weeks ahead.
+  for (const id of holidaysFor(country, profile.holidays)) {
+    const h = HOLIDAYS.find((x) => x.id === id)!;
+    for (const y of [now.getFullYear(), now.getFullYear() + 1]) {
+      const day = h.date(y);
+      if (!day) continue;
+      const [yy, mm, dd] = day.split("-").map(Number);
+      const at = new Date(yy, mm - 1, dd - (h.lead ?? 14), 10);
+      if (at <= now) continue;
+      add(`hol-${id}`, at, HOLIDAY_LINE[lang](HOLIDAY_NAME[lang][id], h.emoji), "/trip/new", "holiday");
+      break;
+    }
+  }
+
   // Trips: two weeks out, a week out (learn a few words), three days out, the morning of, and a welcome back.
   for (const t of trips) {
     if (!t.start) continue;
@@ -186,7 +202,7 @@ export function planNudges(profile: Profile, trips: TripDoc[]): Nudge[] {
     if (back > now) add(`trip-${t.id}-back`, back, copy.trip.back(t.name, where), "/map", "trip");
   }
 
-  // Never two nudges on one day: trips come first, then yearly moments, then monthly, then weekly ideas.
+  // Never two nudges on one day: trips come first, then holidays, then yearly moments, then monthly, then weekly ideas.
   const kept = out.filter((n, i) => !out.some((o, j) => j !== i && sameDay(o.at, n.at) && (RANK[o.kind] > RANK[n.kind] || (RANK[o.kind] === RANK[n.kind] && j < i))));
   // iPhones keep at most 64 scheduled notifications, so keep the soonest 40.
   return kept.sort((a, b) => a.at.getTime() - b.at.getTime()).slice(0, 40);

@@ -26,6 +26,8 @@ export interface Profile {
   /** Nudges in the language of where they live ("local", the default) or in English. */
   /** Language for travel nudges: "local" (or unset) picks it from the phone and country; otherwise a language code like "fr". */
   nudgeLang?: "local" | "en" | "zh" | "zt" | "hi" | "es" | "ar" | "fr" | "bn" | "pt" | "id" | "ur" | "sw";
+  /** Holidays they celebrate, for holiday nudges (ids from mobile/src/lib/holidays.ts). Unset means the ones widely kept where they live. */
+  holidays?: string[];
   avatar?: string; // photo picked on the phone (local file or data URL)
   avatarEmoji?: string; // animated emoji avatar, used when there is no photo
   /** How they use the app: their own trips, or company retreats. Switchable any time. */
