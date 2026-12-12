@@ -13,11 +13,13 @@ const TOPICS = [
 type Topic = (typeof TOPICS)[number][0];
 
 interface Post { id: string; user_id: string; author_name: string; country: string | null; topic: Topic; body: string; link: string | null; created_at: string; replies?: Reply[] }
-interface Reply { id: string; post_id: string; author_name: string; body: string; created_at: string }
+interface Reply { id: string; post_id: string; user_id: string; author_name: string; body: string; created_at: string }
 
 const safeUrl = (u: string | null) => { try { const x = new URL(u ?? ""); return x.protocol === "https:" || x.protocol === "http:" ? x : null; } catch { return null; } };
 const initials = (n: string) => n.split(/\s+/).map((x) => x[0]).join("").slice(0, 2).toUpperCase() || "T";
 const topicLabel = (t: string) => TOPICS.find(([k]) => k === t)?.[1] ?? t;
+const REASONS = [["spam", "Spam"], ["scam", "Scam or fraud"], ["abuse", "Hateful or abusive"], ["unsafe", "Unsafe or illegal"], ["other", "Something else"]] as const;
+type Target = { kind: "post" | "reply"; id: string; userId: string; name: string };
 
 export function Community() {
   const sp = useSearchParams();
@@ -33,6 +35,9 @@ export function Community() {
   const [open, setOpen] = useState<string | null>(null);
   const [reply, setReply] = useState("");
   const [been, setBeen] = useState<Record<string, string[]>>({});
+  const [target, setTarget] = useState<Target | null>(null);
+  const [gone, setGone] = useState<Set<string>>(new Set());
+  const [notice, setNotice] = useState("");
   const [guides, setGuides] = useState<{ display_name: string; home_country: string | null }[]>([]);
   useEffect(() => {
     if (!client || !country) { setGuides([]); return; }
@@ -42,7 +47,7 @@ export function Community() {
 
   const load = useCallback(async () => {
     if (!client) return setPosts([]);
-    let q = client.from("posts").select("id,user_id,author_name,country,topic,body,link,created_at,replies(id,post_id,author_name,body,created_at)").order("created_at", { ascending: false }).limit(60);
+    let q = client.from("posts").select("id,user_id,author_name,country,topic,body,link,created_at,replies(id,post_id,user_id,author_name,body,created_at)").order("created_at", { ascending: false }).limit(60);
     if (topic) q = q.eq("topic", topic);
     if (country) q = q.eq("country", country);
     const { data, error } = await q;
@@ -71,6 +76,34 @@ export function Community() {
     const { error } = await client.from("replies").insert({ post_id: postId, user_id: session.user.id, author_name: name, body: reply.trim() });
     if (!error) { setReply(""); load(); }
   };
+
+  // Report and block: the app stores require both for anything people post.
+  const report = async (t: Target, reason: string) => {
+    if (!client) return;
+    const { error } = await client.rpc("report_content", { p_kind: t.kind, p_id: t.id, p_reason: reason });
+    if (error) { setNotice("Couldn't send the report. Please try again."); return; }
+    setGone((g) => new Set(g).add(t.id)); setTarget(null);
+    setNotice("Thanks for reporting it. We'll review it within 24 hours, and you won't see it again.");
+  };
+  const block = async (t: Target) => {
+    if (!client || !session) return;
+    const { error } = await client.from("blocks").upsert({ blocker: session.user.id, blocked: t.userId });
+    if (error) { setNotice("Couldn't block them. Please try again."); return; }
+    setTarget(null); setNotice(`You've blocked ${t.name}. You won't see their posts or replies.`); load();
+  };
+  const canFlag = (userId: string) => !!session && userId !== session.user.id;
+  const flagMenu = (t: Target) => target?.id === t.id ? (
+    <div className="card card-soft fade-in" style={{ padding: 12, gap: 8 }}>
+      <strong style={{ fontSize: "0.9rem" }}>What&apos;s wrong with this {t.kind}?</strong>
+      <div className="chips">{REASONS.map(([k, l]) => <button key={k} type="button" className="chip" onClick={() => report(t, k)}>{l}</button>)}</div>
+      <div className="row">
+        <button type="button" className="btn btn-ghost btn-sm" onClick={() => block(t)}>Block {t.name}</button>
+        <button type="button" className="btn btn-soft btn-sm" onClick={() => setTarget(null)}>Cancel</button>
+      </div>
+    </div>
+  ) : (
+    <button type="button" className="btn btn-ghost btn-sm" style={{ justifySelf: "start", fontSize: "0.78rem" }} onClick={() => setTarget(t)}>Report or block</button>
+  );
 
   return (
     <div className="stack-lg fade-in">
@@ -124,11 +157,12 @@ export function Community() {
             </section>
           )}
 
+          {notice && <p role="status" className="note">{notice}</p>}
           {posts === null ? <div className="muted">Loading…</div> : posts.length === 0 ? (
             <div className="empty">No posts here yet. Start the conversation.</div>
           ) : (
             <div className="stack">
-              {posts.map((p) => {
+              {posts.filter((p) => !gone.has(p.id)).map((p) => {
                 const L = safeUrl(p.link);
                 return (
                   <article key={p.id} className="card post">
@@ -145,13 +179,17 @@ export function Community() {
                       </div>
                       <p style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{p.body}</p>
                       {L && <a href={L.href} target="_blank" rel="noopener noreferrer nofollow ugc" style={{ color: "var(--mint)", fontWeight: 600, fontSize: "0.88rem" }}>Source: {L.hostname.replace(/^www\./, "")} ↗</a>}
+                      {canFlag(p.user_id) && flagMenu({ kind: "post", id: p.id, userId: p.user_id, name: p.author_name })}
                       <button type="button" className="btn btn-ghost btn-sm" style={{ justifySelf: "start" }} onClick={() => setOpen(open === p.id ? null : p.id)}>
                         💬 {p.replies?.length ?? 0} {p.replies?.length === 1 ? "reply" : "replies"}
                       </button>
                       {open === p.id && (
                         <div className="stack fade-in" style={{ gap: 8 }}>
-                          {(p.replies ?? []).map((r) => (
-                            <div key={r.id} className="card card-soft" style={{ padding: 12, gap: 4 }}><strong style={{ fontSize: "0.88rem" }}>{r.author_name}</strong><p>{r.body}</p></div>
+                          {(p.replies ?? []).filter((r) => !gone.has(r.id)).map((r) => (
+                            <div key={r.id} className="card card-soft" style={{ padding: 12, gap: 4 }}>
+                              <strong style={{ fontSize: "0.88rem" }}>{r.author_name}</strong><p>{r.body}</p>
+                              {canFlag(r.user_id) && flagMenu({ kind: "reply", id: r.id, userId: r.user_id, name: r.author_name })}
+                            </div>
                           ))}
                           {session && (
                             <div className="row"><input value={reply} onChange={(e) => setReply(e.target.value)} placeholder="Write a reply…" aria-label="Reply" style={{ flex: "1 1 220px" }} /><button type="button" className="btn btn-soft btn-sm" onClick={() => sendReply(p.id)}>Reply</button></div>

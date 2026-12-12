@@ -2,6 +2,7 @@
 import { router } from "expo-router";
 import { useState } from "react";
 import { Pressable, Text, View } from "react-native";
+import { Phrasebook } from "@/components/Phrasebook";
 import { Badge, Chip, Muted, Note, Progress, Row, tap } from "@/components/ui";
 import { visaRow } from "@/lib/store";
 import { dueDate, dueLabel, prepSteps } from "@/shared/travel";
@@ -77,6 +78,7 @@ export function ReadyTab({ trip, me, update }: TabProps) {
           );
         })}
       </View>
+      {trip.country !== m.passport && <Phrasebook code={trip.country} title="Learn the basics before you go" />}
     </View>
   );
 }

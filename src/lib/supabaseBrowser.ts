@@ -13,3 +13,9 @@ export function sb(): SupabaseClient | null {
   return client;
 }
 export const cloudEnabled = Boolean(url && anon);
+
+/** Signs a request to our own API as the signed-in traveller (for Aviora limits, passes and account deletion). */
+export async function authHeaders(): Promise<Record<string, string>> {
+  const token = (await sb()?.auth.getSession())?.data.session?.access_token;
+  return token ? { Authorization: `Bearer ${token}` } : {};
+}

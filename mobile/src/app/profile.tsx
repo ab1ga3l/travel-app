@@ -12,7 +12,10 @@ import { CountryPicker } from "@/components/CountryPicker";
 import { CurrencyPicker } from "@/components/CurrencyPicker";
 import { Button, Chip, Muted, Row, Screen, tap } from "@/components/ui";
 import { useApp } from "@/lib/store";
-import { cloudEnabled, LIVE_SITE } from "@/lib/supabase";
+import { API_URL, apiReady, authHeaders, cloudEnabled, LIVE_SITE, sb } from "@/lib/supabase";
+import { allowNudges, clearNudges, nudgesSupported } from "@/lib/nudges";
+import { LANG_NAME, NUDGE_LANGS, nudgeLang } from "@/lib/nudgeCopy";
+import { HOLIDAY_NAME, HOLIDAYS, holidaysFor } from "@/lib/holidays";
 import { travelStreak } from "@/shared/badges";
 import { currencyOf } from "@/shared/geo";
 import { APP, ASSISTANT_STYLES, VIBE_PICKS, fromPicks, picksFrom } from "@/shared/site";
@@ -27,6 +30,8 @@ export default function Profile() {
   const [name, setName] = useState(profile?.name ?? "");
   const [employer, setEmployer] = useState(profile?.employer ?? "");
   const [customVibe, setCustomVibe] = useState(profile?.customVibe ?? "");
+  const [nudgeMsg, setNudgeMsg] = useState("");
+  const [deleting, setDeleting] = useState(false);
   if (!profile) return null;
   const picks = profile.picks ?? picksFrom(profile.vibes, profile.interests);
   const beenList = Array.from(new Set(places.filter((p) => p.status === "been").map((p) => p.country)));
@@ -42,6 +47,30 @@ export default function Profile() {
   const reset = () => {
     if (Platform.OS === "web") { resetDevice(); return; }
     Alert.alert("Clear this phone?", "Your profile, trips and map on this phone will be deleted.", [{ text: "Cancel", style: "cancel" }, { text: "Clear", style: "destructive", onPress: resetDevice }]);
+  };
+
+  const setNudges = async (on: boolean) => {
+    setNudgeMsg("");
+    if (!on) { await clearNudges(); saveProfile({ ...profile, nudges: false }); return; }
+    if (await allowNudges()) saveProfile({ ...profile, nudges: true });
+    else setNudgeMsg("Notifications are off for Tokende. Turn them on in your phone's Settings, then try again.");
+  };
+  const deleteAccount = async () => {
+    if (!apiReady) return Alert.alert("Couldn't delete your account", "Please try again when you're online.");
+    setDeleting(true);
+    try {
+      const r = await fetch(`${API_URL}/api/account`, { method: "DELETE", headers: await authHeaders() });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) { setDeleting(false); return Alert.alert("Couldn't delete your account", j.error ?? "Please try again."); }
+      await sb()?.auth.signOut({ scope: "local" }).catch(() => {});
+      await clearNudges().catch(() => {});
+      resetDevice();
+    } catch { setDeleting(false); Alert.alert("Couldn't reach the server", "Check your connection and try again."); }
+  };
+  const confirmDelete = () => {
+    const text = "Your profile, map, posts and replies are deleted, and group trips you organise are deleted for everyone in them. This can't be undone.";
+    if (Platform.OS === "web") { if (typeof window !== "undefined" && window.confirm(`Delete your account for good?\n\n${text}`)) deleteAccount(); return; }
+    Alert.alert("Delete your account for good?", text, [{ text: "Cancel", style: "cancel" }, { text: "Delete account", style: "destructive", onPress: deleteAccount }]);
   };
 
   return (
@@ -110,6 +139,37 @@ export default function Profile() {
         </View>
       </Group>
 
+      {nudgesSupported && (
+        <Group title="Notifications">
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
+            <View style={{ flex: 1, gap: 2 }}>
+              <Text style={{ ...FONT.bodySemi, fontSize: 16, color: t.ink }}>Travel nudges</Text>
+              <Muted style={{ fontSize: 13 }}>A playful trip idea about once a week, monthly and holiday ideas like a baecation or a girls&apos; trip, and countdowns before your trips. They&apos;re made on your phone, so nothing about you is sent anywhere.</Muted>
+            </View>
+            <Switch value={!!profile.nudges} onValueChange={setNudges} trackColor={{ true: t.brand, false: t.line }} thumbColor="#fff" />
+          </View>
+          {profile.nudges ? (
+            <View style={{ gap: 8 }}>
+              <Muted style={{ fontSize: 13 }}>Language: {LANG_NAME[nudgeLang(profile.home ?? profile.passport, profile.nudgeLang)]}{!profile.nudgeLang || profile.nudgeLang === "local" ? " (from your phone and country)" : ""}</Muted>
+              <Row gap={6} wrap>
+                <Chip label="Automatic" on={!profile.nudgeLang || profile.nudgeLang === "local"} onPress={() => saveProfile({ ...profile, nudgeLang: "local" })} />
+                {NUDGE_LANGS.map((l) => <Chip key={l} label={LANG_NAME[l]} on={profile.nudgeLang === l} onPress={() => saveProfile({ ...profile, nudgeLang: l })} />)}
+              </Row>
+              <Muted style={{ fontSize: 13, paddingTop: 6 }}>Holidays you celebrate. You get a nudge about two weeks before each one.{profile.holidays ? "" : holidaysFor(profile.home ?? profile.passport).length ? ` Picked for ${nameOf(profile.home ?? profile.passport)}; tap to change.` : " Tap any you celebrate."}</Muted>
+              <Row gap={6} wrap>
+                {HOLIDAYS.map((h) => {
+                  const mine = holidaysFor(profile.home ?? profile.passport, profile.holidays);
+                  const on = mine.includes(h.id);
+                  return <Chip key={h.id} label={`${h.emoji} ${HOLIDAY_NAME.en[h.id]}`} on={on} onPress={() => saveProfile({ ...profile, holidays: on ? mine.filter((x) => x !== h.id) : [...mine, h.id] })} />;
+                })}
+                {profile.holidays ? <Chip label="Reset to my country" onPress={() => saveProfile({ ...profile, holidays: undefined })} /> : null}
+              </Row>
+            </View>
+          ) : null}
+          {nudgeMsg ? <Muted style={{ fontSize: 13, color: t.stop }}>{nudgeMsg}</Muted> : null}
+        </Group>
+      )}
+
       <View style={{ gap: 10 }}>
         <ActionRow icon="lock" title="Safety check-in" sub="Tell someone you arrived safely" onPress={() => router.push("/safety")} />
         <ActionRow icon="chat" title="Community" sub="Ask people who've been there" onPress={() => router.push("/community")} />
@@ -117,13 +177,14 @@ export default function Profile() {
 
       <Group title="Account">
         {!cloudEnabled ? <Muted>Accounts open soon. Until then, everything is saved on this phone.</Muted>
-          : session ? <><Muted>Signed in as {session.user.email}</Muted><Button label="Sign out" kind="ghost" small onPress={signOut} /></>
+          : session ? <><Muted>Signed in as {session.user.email ?? session.user.phone}</Muted><Button label="Sign out" kind="ghost" small onPress={signOut} /></>
           : <><Muted>You&apos;re using {APP.name} as a guest. Create a free account to sync trips and invite friends.</Muted><Button label="Create account or log in" small onPress={exitGuest} /></>}
         <Row gap={16}>
           <Pressable onPress={() => Linking.openURL(`${LIVE_SITE}/privacy`)}><Text style={{ ...FONT.bodySemi, fontSize: 14, color: t.brandText }}>Privacy policy</Text></Pressable>
           <Pressable onPress={() => Linking.openURL(`${LIVE_SITE}/terms`)}><Text style={{ ...FONT.bodySemi, fontSize: 14, color: t.brandText }}>Terms of use</Text></Pressable>
         </Row>
         <Button label="Clear this phone" kind="danger" small onPress={reset} />
+        {cloudEnabled && session ? <Button label={deleting ? "Deleting…" : "Delete my account"} kind="danger" small busy={deleting} disabled={deleting} onPress={confirmDelete} /> : null}
       </Group>
 
       <Modal visible={sheet} transparent animationType="slide" onRequestClose={() => setSheet(false)}>

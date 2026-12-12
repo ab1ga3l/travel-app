@@ -9,7 +9,7 @@ const SECTIONS: [string, string][] = [
   ["Feel it", "Soundscapes are generated ambient moods, not live recordings. 360° and video links open Google Maps and YouTube, which have their own terms."],
   ["Community", "Posts, verdicts and visa stories reflect personal experiences, not guarantees. Don't post personal details. We remove spam, scams and abuse, and visa stories are checked before they appear."],
   ["Partner links", "Some links are affiliate or sponsored links. If you book through them we may earn a commission at no extra cost to you. Partners never pay for visa information, verdicts or rankings, and sponsored content is labeled."],
-  ["Privacy", "Without an account, your profile and trips are saved only on your device. With an account, they're stored securely so they sync across devices. We don't sell personal data. Contact us to delete your account and data."],
+  ["Privacy", "Without an account, your profile and trips are saved only on your device. With an account, they're stored securely so they sync across devices. We don't sell personal data. You can delete your account and its data at any time in Profile → Account."],
 ];
 
 export default function Legal() {

@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
 import { APP } from "@/lib/site";
 import { useApp } from "@/lib/store";
+import { authHeaders } from "@/lib/supabaseBrowser";
 import { currencyFor } from "@/lib/money";
 import { buildTrip, type TripAnswers } from "@/lib/tripBuild";
 import { tripFromPlan, tripFromText, type AiPlan } from "@/lib/tripText";
@@ -43,10 +44,11 @@ function NewTrip() {
     let trip = null;
     try {
       const r = await fetch("/api/plan-trip", {
-        method: "POST", headers: { "Content-Type": "application/json" },
+        method: "POST", headers: { "Content-Type": "application/json", ...(await authHeaders()) },
         body: JSON.stringify({ text, currency: currencyFor(profile), passport: profile.passport, home: profile.home, vibes: profile.vibes, budget: profile.budget, pace: profile.pace }),
       });
       const j = await r.json().catch(() => ({}));
+      if (r.status === 429) { setBusy(false); setMsg(j.error ?? "That's today's free trip plans."); return; }
       if (r.ok && j.plan?.country_code) trip = tripFromPlan(j.plan as AiPlan, profile, session?.user.id);
     } catch { /* offline: fall back below */ }
     if (!trip) trip = tripFromText(text, profile, session?.user.id);

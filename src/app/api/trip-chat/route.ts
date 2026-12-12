@@ -4,6 +4,7 @@ import { NextResponse } from "next/server";
 import Anthropic from "@anthropic-ai/sdk";
 import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import { z } from "zod";
+import { allowAi } from "@/lib/aiLimit";
 import { nameOf } from "@/lib/world";
 
 export const runtime = "nodejs";
@@ -56,6 +57,8 @@ export async function POST(req: Request) {
   const parsed = Body.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: "Couldn't read that message." }, { status: 400 });
   const b = parsed.data;
+  const gate = await allowAi(req, "tripchat", "trip chat replies");
+  if (!gate.ok) return NextResponse.json({ error: gate.error, limit: gate.reason, signedIn: gate.signedIn }, { status: gate.status });
   const links = Array.from(new Set(b.message.match(/https?:\/\/\S+/g) ?? [])).slice(0, 3);
   const linkInfo = (await Promise.all(links.map(describeLink))).join("\n");
 

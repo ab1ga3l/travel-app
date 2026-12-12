@@ -5,12 +5,15 @@ import { APP, ASSISTANT_STYLES, VIBE_PICKS, fromPicks, picksFrom } from "@/lib/s
 import { useApp } from "@/lib/store";
 import { currencyOf } from "@/lib/geo";
 import { CurrencySelect } from "@/components/Money";
-import { cloudEnabled } from "@/lib/supabaseBrowser";
+import { authHeaders, cloudEnabled, sb } from "@/lib/supabaseBrowser";
 import { flag, nameOf } from "@/lib/world";
 
 export default function ProfilePage() {
   const { ready, profile, places, tripDocs, session, saveProfile, signOut, resetDevice } = useApp();
   const [confirmReset, setConfirmReset] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteMsg, setDeleteMsg] = useState("");
 
   if (!ready) return <div className="muted">Loading…</div>;
   if (!profile) return <div className="empty"><strong>No profile yet.</strong><Link href="/setup" className="btn btn-sun">Set up my profile</Link></div>;
@@ -21,6 +24,16 @@ export default function ProfilePage() {
     if (next.length) saveProfile({ ...profile, picks: next, ...fromPicks(next) });
   };
   const user = session?.user;
+  const deleteAccount = async () => {
+    setDeleting(true); setDeleteMsg("");
+    try {
+      const r = await fetch("/api/account", { method: "DELETE", headers: await authHeaders() });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) { setDeleteMsg(j.error ?? "Couldn't delete your account. Please try again."); setDeleting(false); return; }
+      await sb()?.auth.signOut({ scope: "local" }).catch(() => {});
+      resetDevice();
+    } catch { setDeleteMsg("Couldn't reach the server. Check your connection and try again."); setDeleting(false); }
+  };
 
   return (
     <div className="stack-lg fade-in" style={{ maxWidth: 860 }}>
@@ -68,6 +81,18 @@ export default function ProfilePage() {
           <>
             <p>Signed in as <strong>{user.phone ? `+${user.phone}` : user.email}</strong>. Your profile and trips sync to every device you sign in on.</p>
             <button type="button" className="btn btn-ghost" style={{ justifySelf: "start" }} onClick={signOut}>Sign out</button>
+            {confirmDelete ? (
+              <div className="stack" style={{ gap: 8 }}>
+                <span>Delete your account for good? Your profile, map, posts and replies are deleted, and group trips you organise are deleted for everyone in them. This can&apos;t be undone.</span>
+                <div className="row">
+                  <button type="button" className="btn btn-ghost btn-sm" disabled={deleting} onClick={deleteAccount}>{deleting ? "Deleting…" : "Yes, delete my account"}</button>
+                  <button type="button" className="btn btn-soft btn-sm" disabled={deleting} onClick={() => setConfirmDelete(false)}>Cancel</button>
+                </div>
+                {deleteMsg && <span role="alert" className="note">{deleteMsg}</span>}
+              </div>
+            ) : (
+              <button type="button" className="btn btn-ghost btn-sm" style={{ justifySelf: "start", color: "var(--danger)" }} onClick={() => setConfirmDelete(true)}>Delete my account</button>
+            )}
           </>
         ) : (
           <>

@@ -5,7 +5,7 @@ import { ActivityIndicator, Linking, Pressable, Text, TextInput, View } from "re
 import { Avatars } from "@/components/TripCard";
 import { Icon } from "@/components/Icon";
 import { tap } from "@/components/ui";
-import { API_URL, apiReady } from "@/lib/supabase";
+import { API_URL, apiReady, authHeaders } from "@/lib/supabase";
 import { tripDays } from "@/shared/tripBuild";
 import type { ChatMsg, PlanItem } from "@/shared/tripTypes";
 import { FONT, useTheme, withAlpha } from "@/theme";
@@ -41,7 +41,7 @@ export function ChatTab({ trip, me, update }: TabProps) {
     setBusy(true);
     try {
       const r = await fetch(`${API_URL}/api/trip-chat`, {
-        method: "POST", headers: { "Content-Type": "application/json" },
+        method: "POST", headers: { "Content-Type": "application/json", ...(await authHeaders()) },
         body: JSON.stringify({
           message: msg, from: me.name,
           trip: { name: trip.name, country: trip.country, start: trip.start, end: trip.end, days: tripDays(trip), currency: trip.currency, budgetPerPerson: trip.budgetPerPerson, people: trip.members.length, plan: trip.items.slice(0, 150).map((i) => ({ day: i.day, time: i.time, title: i.title.slice(0, 140) })) },

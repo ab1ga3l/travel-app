@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Linking, Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { CountryPicker } from "@/components/CountryPicker";
-import { Button, Card, Empty, Muted, Note, Row, Screen, Strong, tap } from "@/components/ui";
+import { Button, Card, Chip, Empty, Muted, Note, Row, Screen, Strong, tap } from "@/components/ui";
 import { useApp } from "@/lib/store";
 import { cloudEnabled, sb } from "@/lib/supabase";
 import { flag, nameOf } from "@/shared/world";
@@ -10,7 +10,9 @@ import { FONT, R, useTheme } from "@/theme";
 
 const TOPICS = [["visa", "🛂 Visa"], ["money", "💳 Money"], ["safety", "🛟 Safety"], ["gems", "💎 Gems"], ["transport", "🚌 Getting around"], ["moving", "🏡 Moving"], ["meetups", "👋 Meetups"]] as const;
 type Topic = (typeof TOPICS)[number][0];
-interface Post { id: string; user_id: string; author_name: string; country: string | null; topic: Topic; body: string; link: string | null; created_at: string; replies?: { id: string; author_name: string; body: string }[] }
+interface Post { id: string; user_id: string; author_name: string; country: string | null; topic: Topic; body: string; link: string | null; created_at: string; replies?: { id: string; user_id: string; author_name: string; body: string }[] }
+const REASONS = [["spam", "Spam"], ["scam", "Scam or fraud"], ["abuse", "Hateful or abusive"], ["unsafe", "Unsafe or illegal"], ["other", "Something else"]] as const;
+type Target = { kind: "post" | "reply"; id: string; userId: string; name: string };
 
 export default function Community() {
   const t = useTheme();
@@ -21,11 +23,14 @@ export default function Community() {
   const [body, setBody] = useState("");
   const [newTopic, setNewTopic] = useState<Topic>("visa");
   const [msg, setMsg] = useState("");
+  const [target, setTarget] = useState<Target | null>(null);
+  const [gone, setGone] = useState<Set<string>>(new Set());
+  const [notice, setNotice] = useState("");
 
   const load = useCallback(async () => {
     const c = sb();
     if (!c) { setPosts([]); return; }
-    let q = c.from("posts").select("id,user_id,author_name,country,topic,body,link,created_at,replies(id,author_name,body)").order("created_at", { ascending: false }).limit(50);
+    let q = c.from("posts").select("id,user_id,author_name,country,topic,body,link,created_at,replies(id,user_id,author_name,body)").order("created_at", { ascending: false }).limit(50);
     if (topic) q = q.eq("topic", topic);
     if (country) q = q.eq("country", country);
     const { data } = await q;
@@ -40,6 +45,40 @@ export default function Community() {
     if (error) return setMsg("Couldn't post. Please try again.");
     setBody(""); setMsg("Posted!"); load();
   };
+
+  // Report and block: the App Store and Google Play require both for anything people post.
+  const report = async (tg: Target, reason: string) => {
+    const c = sb();
+    if (!c) return;
+    tap();
+    const { error } = await c.rpc("report_content", { p_kind: tg.kind, p_id: tg.id, p_reason: reason });
+    if (error) return setNotice("Couldn't send the report. Please try again.");
+    setGone((g) => new Set(g).add(tg.id)); setTarget(null);
+    setNotice("Thanks for reporting it. We'll review it within 24 hours, and you won't see it again.");
+  };
+  const block = async (tg: Target) => {
+    const c = sb();
+    if (!c || !session) return;
+    tap();
+    const { error } = await c.from("blocks").upsert({ blocker: session.user.id, blocked: tg.userId });
+    if (error) return setNotice("Couldn't block them. Please try again.");
+    setTarget(null); setNotice(`You've blocked ${tg.name}. You won't see their posts or replies.`); load();
+  };
+  const canFlag = (userId: string) => !!session && userId !== session.user.id;
+  const flagMenu = (tg: Target) => target?.id === tg.id ? (
+    <View style={{ backgroundColor: t.surface2, borderRadius: 12, padding: 12, gap: 10 }}>
+      <Strong style={{ fontSize: 14 }}>What&apos;s wrong with this {tg.kind}?</Strong>
+      <Row gap={6} wrap>{REASONS.map(([id, label]) => <Chip key={id} label={label} onPress={() => report(tg, id)} />)}</Row>
+      <Row gap={10}>
+        <Button label={`Block ${tg.name}`} kind="danger" small onPress={() => block(tg)} />
+        <Button label="Cancel" kind="ghost" small onPress={() => setTarget(null)} />
+      </Row>
+    </View>
+  ) : (
+    <Pressable onPress={() => { tap(); setTarget(tg); }} hitSlop={8} accessibilityRole="button">
+      <Text style={{ ...FONT.bodyMedium, fontSize: 12.5, color: t.muted }}>Report or block</Text>
+    </Pressable>
+  );
 
   return (
     <Screen header padBottom={60}>
@@ -79,7 +118,8 @@ export default function Community() {
               <Row gap={10}><Button label="Post" small disabled={body.trim().length < 5} onPress={post} />{msg ? <Muted>{msg}</Muted> : null}</Row>
             </Card>
           ) : <Note>Create an account to post and reply: Profile → Create account.</Note>}
-          {posts === null ? <Muted>Loading…</Muted> : posts.length === 0 ? <Empty emoji="💬" title="No posts here yet." text="Start the conversation." /> : posts.map((p) => (
+          {notice ? <Note>{notice}</Note> : null}
+          {posts === null ? <Muted>Loading…</Muted> : posts.length === 0 ? <Empty emoji="💬" title="No posts here yet." text="Start the conversation." /> : posts.filter((p) => !gone.has(p.id)).map((p) => (
             <Card key={p.id} style={{ gap: 8 }}>
               <Text style={{ ...FONT.bodySemi, fontSize: 12, color: t.brandText }}>{TOPICS.find(([id]) => id === p.topic)?.[1] ?? p.topic}</Text>
               <Row gap={8} wrap>
@@ -89,7 +129,14 @@ export default function Community() {
               </Row>
               <Text style={{ ...FONT.body, fontSize: 15.5, lineHeight: 22, color: t.ink }}>{p.body}</Text>
               {p.link ? <Pressable onPress={() => Linking.openURL(p.link!)}><Text style={{ ...FONT.bodySemi, color: t.brandText }}>Open link ↗</Text></Pressable> : null}
-              {p.replies?.map((r) => <View key={r.id} style={{ backgroundColor: t.surface2, borderRadius: 12, padding: 10, gap: 2 }}><Strong style={{ fontSize: 13 }}>{r.author_name}</Strong><Text style={{ ...FONT.body, fontSize: 14.5, color: t.ink }}>{r.body}</Text></View>)}
+              {p.replies?.filter((r) => !gone.has(r.id)).map((r) => (
+                <View key={r.id} style={{ backgroundColor: t.surface2, borderRadius: 12, padding: 10, gap: 4 }}>
+                  <Strong style={{ fontSize: 13 }}>{r.author_name}</Strong>
+                  <Text style={{ ...FONT.body, fontSize: 14.5, color: t.ink }}>{r.body}</Text>
+                  {canFlag(r.user_id) && flagMenu({ kind: "reply", id: r.id, userId: r.user_id, name: r.author_name })}
+                </View>
+              ))}
+              {canFlag(p.user_id) && flagMenu({ kind: "post", id: p.id, userId: p.user_id, name: p.author_name })}
             </Card>
           ))}
         </>

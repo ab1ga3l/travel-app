@@ -12,7 +12,7 @@ import { DateField } from "@/components/DateField";
 import { Icon } from "@/components/Icon";
 import { Chip, Field, Label, Muted, Row, Screen, tap } from "@/components/ui";
 import { useApp } from "@/lib/store";
-import { API_URL, apiReady } from "@/lib/supabase";
+import { API_URL, apiReady, authHeaders } from "@/lib/supabase";
 import { currencyFor } from "@/shared/money";
 import { APP, fromPicks, VIBE_PICKS } from "@/shared/site";
 import { buildTrip, type TripAnswers } from "@/shared/tripBuild";
@@ -52,6 +52,7 @@ export default function NewTrip() {
   const [text, setText] = useState(q.name ? `A trip for ${q.name}${q.country ? ` to ${nameOf(q.country)}` : ""}${q.month ? ` in ${MONTHS[Number(q.month) - 1]}` : ""}. ` : "");
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
+  const [limitMsg, setLimitMsg] = useState("");
   const [draft, setDraft] = useState<TripDoc | null>(null);
   if (!profile) return null;
   const currency = currencyFor(profile);
@@ -66,17 +67,18 @@ export default function NewTrip() {
     if (!apiReady) return null;
     try {
       const r = await fetch(`${API_URL}/api/plan-trip`, {
-        method: "POST", headers: { "Content-Type": "application/json" },
+        method: "POST", headers: { "Content-Type": "application/json", ...(await authHeaders()) },
         body: JSON.stringify({ text: sentence, currency, passport: profile.passport, home: profile.home, vibes: profile.vibes, budget: profile.budget, pace: profile.pace }),
       });
       const j = await r.json().catch(() => ({}));
+      if (r.status === 429 && j.error) setLimitMsg(`${j.error} Here's a quick plan instead.`);
       return r.ok && j.plan?.country_code ? tripFromPlan(j.plan as AiPlan, profile, session?.user.id) : null;
     } catch { return null; }
   };
 
   const create = async () => {
     if (!country) { setMsg("Pick where you're going first."); return; }
-    setBusy(true); setMsg(""); tap();
+    setBusy(true); setMsg(""); setLimitMsg(""); tap();
     const answers: TripAnswers = {
       name: place.trim() ? places.join(" & ") : undefined, country, places, vibes: picks.length ? fromPicks(picks).vibes : profile.vibes, occasion: "none", company: who, people: headcount,
       start, end: start ? addDays(start, n - 1) : undefined, days: n, budgetPerPerson: Number(budget) || 0, currency, customVibe: other ? custom : undefined,
@@ -102,7 +104,7 @@ export default function NewTrip() {
 
   const buildFromText = async () => {
     if (text.trim().length < 10) { setMsg(`Tell ${APP.assistant} a little more: where, when, who and your budget.`); return; }
-    setBusy(true); setMsg("");
+    setBusy(true); setMsg(""); setLimitMsg("");
     const trip = (await askAviora(text)) ?? tripFromText(text, profile, session?.user.id);
     setBusy(false);
     if (!trip) {
@@ -121,6 +123,7 @@ export default function NewTrip() {
         <View style={{ gap: 4 }}>
           <Text style={{ ...FONT.displayBold, fontSize: 28, color: t.ink }}>Here&apos;s your plan</Text>
           <Muted>Nothing is saved yet. Save it to your trips, change the details, or let {APP.assistant} try again.</Muted>
+          {limitMsg ? <Muted style={{ color: t.stop }}>{limitMsg}</Muted> : null}
         </View>
         <SharedTripBody s={packTrip(draft)} />
         <View style={{ gap: 10 }}>

@@ -3,22 +3,10 @@ import Anthropic from "@anthropic-ai/sdk";
 import { z } from "zod";
 import { askAssistant } from "@/lib/assistant";
 import { APP } from "@/lib/site";
+import { allowAi } from "@/lib/aiLimit";
 
 export const runtime = "nodejs";
 export const maxDuration = 120;
-
-// Simple per-visitor daily limit to keep AI costs predictable. For production, move this to a
-// shared store (Supabase or Upstash) so it survives restarts and works across server instances.
-const LIMIT = Number(process.env.AGENT_DAILY_LIMIT || APP.freeQuestionsPerDay);
-const usage = new Map<string, { day: string; n: number }>();
-function allow(id: string) {
-  const day = new Date().toISOString().slice(0, 10);
-  const u = usage.get(id);
-  if (!u || u.day !== day) { usage.set(id, { day, n: 1 }); return true; }
-  if (u.n >= LIMIT) return false;
-  u.n++;
-  return true;
-}
 
 const Body = z.object({
   messages: z.array(z.object({ role: z.enum(["user", "assistant"]), content: z.string().min(1).max(4000) })).min(1).max(40),
@@ -40,8 +28,8 @@ export async function POST(req: Request) {
   while (history.length && history[0].role !== "user") history.shift();
   if (!history.length || history[history.length - 1].role !== "user") return NextResponse.json({ error: "Please send a question." }, { status: 400 });
 
-  const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "local";
-  if (!allow(ip)) return NextResponse.json({ error: `That's today's ${LIMIT} free questions. Come back tomorrow!` }, { status: 429 });
+  const gate = await allowAi(req, "chat", "questions");
+  if (!gate.ok) return NextResponse.json({ error: gate.error, limit: gate.reason, signedIn: gate.signedIn }, { status: gate.status });
 
   try {
     const reply = await askAssistant(history, parsed.data.profile);

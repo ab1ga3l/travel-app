@@ -10,6 +10,7 @@ import { SectionHead } from "@/components/bits";
 import { COUNTRIES, countryBySlug } from "@/lib/countries";
 import { EXTRAS } from "@/lib/countryExtras";
 import { gemsFor } from "@/lib/gems";
+import { PHRASE_KEYS, PHRASE_MEANING, phrasesFor } from "@/lib/phrases";
 import { topVibes } from "@/lib/match";
 import { APP, DEALS, vibeInfo } from "@/lib/site";
 import { DESTINATIONS } from "@/lib/visa";
@@ -28,6 +29,7 @@ export default async function CountryPage({ params }: { params: Promise<{ slug: 
   if (!c) notFound();
   const ex = EXTRAS[c.code];
   const gems = gemsFor(c.code);
+  const words = phrasesFor(c.code);
   const covered = DESTINATIONS.some((d) => d.code === c.code);
   const deals = Object.values(DEALS).filter((d) => d.url);
 
@@ -80,6 +82,19 @@ export default async function CountryPage({ params }: { params: Promise<{ slug: 
             <section className="grid-2">
               <div className="card"><h3>👍 Do</h3><ul className="list">{ex.dos.map((d) => <li key={d}>{d}</li>)}</ul></div>
               <div className="card"><h3>✋ Don&apos;t</h3><ul className="list">{ex.donts.map((d) => <li key={d}>{d}</li>)}</ul></div>
+            </section>
+          )}
+
+          {words && (
+            <section className="card" style={{ gap: 10 }}>
+              <h2>🗣️ Say it like a local</h2>
+              <p className="muted">{words.lang}{words.note ? `. ${words.note}` : ""}</p>
+              <ul className="list">
+                {PHRASE_KEYS.filter((k) => words.phrases[k]).map((k) => {
+                  const [written, say] = words.phrases[k]!;
+                  return <li key={k}><strong>{PHRASE_MEANING[k]}:</strong> {written}{say ? <span className="muted"> (say: {say})</span> : null}</li>;
+                })}
+              </ul>
             </section>
           )}
 
