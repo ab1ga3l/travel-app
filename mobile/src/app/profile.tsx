@@ -85,7 +85,7 @@ export default function Profile() {
       </View>
 
       <Group title="How you use Tokende">
-        <ModePicker value={modeOf(profile)} onChange={(mode) => saveProfile({ ...profile, mode })} />
+        <ModePicker value={modeOf(profile)} onChange={(mode) => saveProfile({ ...profile, mode, usesTeams: mode === "teams" })} />
         {profile.mode === "teams" && (
           <View style={{ gap: 6 }}>
             <Muted style={{ fontSize: 13 }}>Your company</Muted>

@@ -141,9 +141,11 @@ export default function Home() {
         </HomeHero>
       </FadeIn>
 
-      <FadeIn delay={60}>
-        <ModeSwitch value={mode} onChange={(m) => saveProfile({ ...profile, mode: m })} />
-      </FadeIn>
+      {(profile.usesTeams || teams) && (
+        <FadeIn delay={60}>
+          <ModeSwitch value={mode} onChange={(m) => saveProfile({ ...profile, mode: m, usesTeams: true })} />
+        </FadeIn>
+      )}
 
       <FadeIn delay={120}>
         <Pressable accessibilityRole="button" onPress={() => { tap(); router.push(teams ? "/team/new" : "/trip/new"); }}

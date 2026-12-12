@@ -31,6 +31,8 @@ export interface Profile {
   avatarEmoji?: string; // animated emoji avatar, used when there is no photo
   /** How they use the app: their own trips, or company retreats. Switchable any time. */
   mode?: "personal" | "teams";
+  /** They use Teams (chose it at setup or in Profile), so Home shows the Personal | Teams switch. */
+  usesTeams?: boolean;
   employer?: string; // company name in Teams mode
 }
 export type Vote = "yes" | "no" | "abstain";

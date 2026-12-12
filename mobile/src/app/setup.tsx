@@ -57,7 +57,7 @@ export default function Setup() {
             {session?.user.email ? <Muted>Signed in as {accountName ? `${accountName} (${session.user.email})` : session.user.email}</Muted> : null}
             <View style={{ gap: 8 }}>
               <Label>How will you use Tokende?</Label>
-              <ModePicker value={modeOf(p)} onChange={(mode) => setP({ ...p, mode })} />
+              <ModePicker value={modeOf(p)} onChange={(mode) => setP({ ...p, mode, usesTeams: mode === "teams" })} />
               <Muted style={{ fontSize: 13 }}>You can switch any time on Home or in Profile.</Muted>
             </View>
             {p.mode === "teams" && <Field label="Your company" value={p.employer ?? ""} onChangeText={(employer) => setP({ ...p, employer })} placeholder="e.g. Attention Media" maxLength={60} />}
