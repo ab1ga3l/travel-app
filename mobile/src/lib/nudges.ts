@@ -8,7 +8,46 @@ import { GEMS } from "@/shared/gems";
 import type { Profile } from "@/shared/types";
 import type { TripDoc } from "@/shared/tripTypes";
 import { nameOf } from "@/shared/world";
-import { COPY, type Copy, type Ctx, helloFor, nudgeLang } from "./nudgeCopy";
+import { phrasesFor } from "@/shared/phrases";
+import countries from "i18n-iso-countries";
+import { COPY, type Copy, type Ctx, type NudgeLang, helloFor, nudgeLang } from "./nudgeCopy";
+import { HANT_NAMES } from "./countryNamesHant";
+
+// Country names in each nudge language ("Kenya" is "肯尼亚" in Chinese and "كينيا" in Arabic).
+countries.registerLocale(require("i18n-iso-countries/langs/zh.json"));
+countries.registerLocale(require("i18n-iso-countries/langs/hi.json"));
+countries.registerLocale(require("i18n-iso-countries/langs/es.json"));
+countries.registerLocale(require("i18n-iso-countries/langs/ar.json"));
+countries.registerLocale(require("i18n-iso-countries/langs/fr.json"));
+countries.registerLocale(require("i18n-iso-countries/langs/bn.json"));
+countries.registerLocale(require("i18n-iso-countries/langs/pt.json"));
+countries.registerLocale(require("i18n-iso-countries/langs/id.json"));
+countries.registerLocale(require("i18n-iso-countries/langs/ur.json"));
+countries.registerLocale(require("i18n-iso-countries/langs/sw.json"));
+
+/** Names set by hand, where the library's name isn't what travellers there would use. */
+const SET_NAMES: Partial<Record<NudgeLang, Record<string, string>>> = {
+  zh: { TW: "台湾", HK: "香港", MO: "澳门" },
+  zt: { TW: "台灣", HK: "香港", MO: "澳門" },
+  hi: { US: "अमेरिका", CD: "डीआर कांगो" },
+  es: { KR: "Corea del Sur", KP: "Corea del Norte", CD: "RD del Congo" },
+  ar: { CD: "الكونغو الديمقراطية" },
+  fr: { TZ: "Tanzanie", CZ: "Tchéquie", US: "États-Unis", CD: "RD Congo", CG: "Congo" },
+  bn: { TZ: "তানজানিয়া", CN: "চীন", KR: "দক্ষিণ কোরিয়া", KP: "উত্তর কোরিয়া", GB: "যুক্তরাজ্য", CD: "ডিআর কঙ্গো", CG: "কঙ্গো" },
+  pt: { CD: "RD Congo", CG: "Congo" },
+  ur: { US: "امریکہ", IR: "ایران" },
+  sw: { TZ: "Tanzania", KR: "Korea Kusini", KP: "Korea Kaskazini", CD: "Kongo (DRC)" },
+};
+/** A country's name in the nudge language, falling back to the app's English name. */
+function placeName(code: string | undefined, lang: NudgeLang) {
+  if (!code || lang === "en") return nameOf(code ?? "");
+  const c = code.toUpperCase();
+  if (SET_NAMES[lang]?.[c]) return SET_NAMES[lang]![c];
+  // The library can give several names (an official one and shorter ones): use the shortest.
+  const names = lang === "zt" ? [HANT_NAMES[c]] : countries.getName(c, lang, { select: "all" }) ?? [];
+  const short = names.filter(Boolean).sort((a, b) => a.length - b.length)[0];
+  return short || nameOf(code);
+}
 
 const PREFIX = "tk-nudge-";
 const CHANNEL = "nudges";
@@ -86,19 +125,20 @@ const YEARLY: [keyof Copy["yearly"], number, number, number][] = [
  * months and is planned again every time the app opens. */
 export function planNudges(profile: Profile, trips: TripDoc[]): Nudge[] {
   const country = profile.home ?? profile.passport;
-  const copy = COPY[nudgeLang(country, profile.nudgeLang)];
+  const lang = nudgeLang(country, profile.nudgeLang);
+  const copy = COPY[lang];
   const week = Math.floor(Date.now() / (7 * 864e5));
   const gem = pick(GEMS.filter((g) => g.kind === "hidden"), week);
   const ctx = (at: Date): Ctx => ({
     first: profile.name.split(" ")[0] || "there",
-    home: nameOf(country),
+    home: placeName(country, lang),
     ai: profile.assistantNickname || APP.assistant,
     app: APP.name,
     hello: helloFor(country),
     cheap: profile.budget === "backpacker" ? "without breaking the bank" : profile.budget === "treat" ? "and treat yourself properly" : "on a comfy budget",
     year: at.getFullYear(),
     next: at.getFullYear() + 1,
-    gem: { name: gem.name, area: gem.area, country: nameOf(gem.c), line: `${gem.desc.split(". ")[0]}.` },
+    gem: { name: gem.name, area: gem.area, country: placeName(gem.c, lang), line: `${gem.desc.split(". ")[0]}.` },
   });
   const out: Nudge[] = [];
   const add = (id: string, at: Date, [title, body]: [string, string], url: string, kind: Kind) =>
@@ -128,16 +168,20 @@ export function planNudges(profile: Profile, trips: TripDoc[]): Nudge[] {
   if (e <= now) { const n = easter(now.getFullYear() + 1); e = new Date(n.getFullYear(), n.getMonth(), n.getDate() - 14, 10); }
   add("year-easter", e, copy.yearly.easter(ctx(e)), "/trip/new", "yearly");
 
-  // Trips: two weeks out, three days out, the morning of, and a welcome back.
+  // Trips: two weeks out, a week out (learn a few words), three days out, the morning of, and a welcome back.
   for (const t of trips) {
     if (!t.start) continue;
     const start = new Date(`${t.start}T09:00:00`);
-    const where = nameOf(t.country);
+    const where = placeName(t.country, lang);
     const steps: [number, keyof Copy["trip"]][] = [[-14, "twoWeeks"], [-3, "threeDays"], [0, "today"]];
     for (const [d, key] of steps) {
       const at = new Date(start.getTime() + d * 864e5);
       if (at > now) add(`trip-${t.id}-${d}`, at, copy.trip[key](t.name, where), `/trip/${t.id}`, "trip");
     }
+    // A week before, a reminder to learn a few words of the local language (when it isn't home).
+    const book = t.country && t.country.toUpperCase() !== country?.toUpperCase() ? phrasesFor(t.country) : undefined;
+    const learn = new Date(start.getTime() - 7 * 864e5);
+    if (book && learn > now) add(`trip-${t.id}-words`, learn, copy.trip.learnWords(t.name, where), `/country/${t.country.toUpperCase()}`, "trip");
     const back = new Date(new Date(`${t.end ?? t.start}T18:00:00`).getTime() + 864e5);
     if (back > now) add(`trip-${t.id}-back`, back, copy.trip.back(t.name, where), "/map", "trip");
   }

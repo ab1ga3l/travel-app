@@ -5,7 +5,7 @@ const path = require("path");
 
 const root = path.resolve(__dirname, "../..");
 const out = path.resolve(__dirname, "../src/shared");
-const FILES = ["site", "types", "countries", "countryExtras", "gems", "visa", "world", "geo", "events", "tripTypes", "tripBuild", "badges", "match", "interestTags", "tripText", "money", "photos", "travel", "teams", "cities", "transit", "scams"];
+const FILES = ["site", "types", "countries", "countryExtras", "gems", "visa", "world", "geo", "events", "tripTypes", "tripBuild", "badges", "match", "interestTags", "tripText", "money", "photos", "travel", "teams", "cities", "transit", "scams", "phrases"];
 
 fs.mkdirSync(out, { recursive: true });
 for (const f of FILES) {

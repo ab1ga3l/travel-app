@@ -24,7 +24,8 @@ export interface Profile {
   /** Phone app: playful trip ideas and trip countdowns as notifications. */
   nudges?: boolean;
   /** Nudges in the language of where they live ("local", the default) or in English. */
-  nudgeLang?: "local" | "en";
+  /** Language for travel nudges: "local" (or unset) picks it from the phone and country; otherwise a language code like "fr". */
+  nudgeLang?: "local" | "en" | "zh" | "zt" | "hi" | "es" | "ar" | "fr" | "bn" | "pt" | "id" | "ur" | "sw";
   avatar?: string; // photo picked on the phone (local file or data URL)
   avatarEmoji?: string; // animated emoji avatar, used when there is no photo
   /** How they use the app: their own trips, or company retreats. Switchable any time. */

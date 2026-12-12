@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Linking, Pressable, ScrollView, Text, View } from "react-native";
 import { MONO } from "@/components/BoardingPass";
 import { Postcard } from "@/components/Postcard";
+import { Phrasebook } from "@/components/Phrasebook";
 import { Poster } from "@/components/Poster";
 import { Badge, Between, Body, Button, Card, Empty, H2, H3, Muted, Row, Screen, Strong } from "@/components/ui";
 import { useApp, useVisaRow } from "@/lib/store";
@@ -148,6 +149,8 @@ export default function CountryScreen() {
           </Card>
         </View>
       )}
+
+      <Phrasebook code={cc} />
 
       {gems.length > 0 && (
         <View style={{ gap: 12 }}>
